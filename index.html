@@ -425,8 +425,12 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     var hoursLeft = cur >= target ? 0 : res.td.hours * Math.log(target / cur) / Math.LN2;
     var td = new Date(now.getTime() + hoursLeft * 3600000);
     res.targetDate = dateISO(td);
-    if (base.nextCheckDays) res.nextCheck = addDays(localDateOfTs(base.ts), base.nextCheckDays);
-    else res.nextCheck = res.targetDate < addDays(localDateOfTs(base.ts), 3) ? res.targetDate : addDays(localDateOfTs(base.ts), 3);
+    var baseDay = localDateOfTs(base.ts);
+    if (base.nextCheckDays) res.nextCheck = addDays(baseDay, base.nextCheckDays);
+    else {
+      var autoNext = res.targetDate < addDays(baseDay, 3) ? res.targetDate : addDays(baseDay, 3);
+      res.nextCheck = autoNext <= baseDay ? addDays(baseDay, 1) : autoNext;
+    }
     if (isWeekend(res.targetDate)) {
       var T = res.targetDate;
       var fri = addDays(T, dow(T) === 6 ? -1 : -2), mon = addDays(T, dow(T) === 6 ? 2 : 1);
@@ -503,8 +507,14 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     return uptoISO ? out.filter(function (x) { return x.dueDate <= uptoISO; }) : out;
   }
   function flasksDue(d, uptoISO) {
+    var t = todayISO();
     return d.flasks.filter(function (f) { return f.status === 'active'; }).map(function (f) { return forecastFlask(d, f); })
-      .filter(function (fc) { return fc.last && ((fc.nextCheck && fc.nextCheck <= uptoISO) || (fc.targetDate && fc.targetDate <= uptoISO)); });
+      .filter(function (fc) {
+        if (!fc.last) return false;
+        var loggedToday = localDateOfTs(fc.last.ts) >= t;
+        if (loggedToday) return fc.nextCheck && fc.nextCheck > t && fc.nextCheck <= uptoISO;
+        return (fc.nextCheck && fc.nextCheck <= uptoISO) || (fc.targetDate && fc.targetDate <= uptoISO);
+      });
   }
 
   // ---------- agenda ----------
@@ -1393,10 +1403,11 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   }
   function flaskRow(fc) {
     var f = fc.flask, t = B.todayISO(), when = '';
-    var due = fc.nextCheck && (!fc.targetDate || fc.nextCheck < fc.targetDate) ? fc.nextCheck : fc.targetDate;
+    var loggedToday = fc.last && B.localDateOfTs(fc.last.ts) >= t;
+    var due = loggedToday ? fc.nextCheck : (fc.nextCheck && (!fc.targetDate || fc.nextCheck < fc.targetDate) ? fc.nextCheck : fc.targetDate);
     if (due < t) when = '<span class="pill red">check overdue</span>'; else if (due === t) when = '<span class="pill orange">check today</span>'; else when = '<span class="pill blue">tomorrow</span>';
     return '<div class="row tap" data-a="logFlask" data-f="' + f.id + '"><div class="main"><div class="t">' + esc(f.name) + ' ' + when + '</div>' +
-      '<div class="m">est. ~' + fc.current + '% now · ' + (fc.targetDate <= t ? 'ready to split' : 'hits ' + S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true })) + '</div>' +
+      '<div class="m">est. ~' + fc.current + '% now' + (fc.targetDate > t ? ' · hits ' + S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true }) : '') + '</div>' +
       (fc.weekendTip ? '<div class="tip">' + esc(fc.weekendTip) + '</div>' : '') + '</div><span class="btn sm">Log</span></div>';
   }
 
@@ -1505,11 +1516,16 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (!f || f.status !== 'active') return null;
     var fc = B.forecastFlask(d, f), L = fc.last, t = B.todayISO();
     if (!L) return { level: 'red', rank: 0, code: 'unlogged', label: 'Unlogged' };
-    var due = fc.nextCheck && (!fc.targetDate || fc.nextCheck < fc.targetDate) ? fc.nextCheck : fc.targetDate;
-    if (due && due < t) return { level: 'red', rank: 1, code: 'overdue', label: 'Check overdue' };
+    var loggedToday = B.localDateOfTs(L.ts) >= t;
     var dueS = B.flaskSchedules(d, f, t);
-    if (dueS.some(function (x) { return x.overdue; })) return { level: 'red', rank: 1, code: 'overdue', label: dueS[0].schedule.label };
-    if (due && due === t) return { level: 'orange', rank: 2, code: 'due', label: (fc.targetDate && fc.targetDate <= t) ? 'Ready to split' : 'Check today' };
+    if (!loggedToday) {
+      var due = fc.nextCheck && (!fc.targetDate || fc.nextCheck < fc.targetDate) ? fc.nextCheck : fc.targetDate;
+      if (due && due < t) return { level: 'red', rank: 1, code: 'overdue', label: 'Check overdue' };
+      if (dueS.some(function (x) { return x.overdue; })) return { level: 'red', rank: 1, code: 'overdue', label: dueS[0].schedule.label };
+      if (due && due === t) return { level: 'orange', rank: 2, code: 'due', label: 'Check today' };
+    } else if (dueS.some(function (x) { return x.overdue; })) {
+      return { level: 'red', rank: 1, code: 'overdue', label: dueS[0].schedule.label };
+    }
     if (dueS.length) return { level: 'orange', rank: 2, code: 'due', label: dueS[0].schedule.label };
     return null;
   }
@@ -1531,7 +1547,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       '<div class="pills">' + pills + '</div></div>' + spark(d, f) + '<span class="chev">›</span></div>' +
       '<div class="m" style="margin-top:8px;color:var(--muted);font-size:14px">' +
       (L ? 'Last: <b>' + B.confLabel(L.confluence) + '</b> ' + esc(L.action.toLowerCase()) + (L.action === 'Split' && L.splitRatio ? ' ' + L.splitRatio : '') + ', ' + ago(L.ts) : '<b>No checks logged yet</b>') +
-      (fc.current != null ? '<br>Now ~<b>' + fc.current + '%</b> · ' + (fc.targetDate <= B.todayISO() ? '<b>ready to split</b>' : S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true })) + ' · doubling ' + fc.td.hours.toFixed(0) + ' h' + (fc.td.source !== 'default' ? ' (learned)' : '') : '') + '</div>' +
+      (fc.current != null ? '<br>Now ~<b>' + fc.current + '%</b>' + (fc.targetDate > B.todayISO() ? ' · ' + S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true }) : '') + ' · doubling ' + fc.td.hours.toFixed(0) + ' h' + (fc.td.source !== 'default' ? ' (learned)' : '') : '') + '</div>' +
       (cl && cl.careNote ? '<div class="note" style="margin-top:6px">📌 ' + esc(cl.careNote) + '</div>' : '') +
       schedHtml +
       (fc.weekendTip ? '<div class="tip">' + esc(fc.weekendTip) + '</div>' : '') +
