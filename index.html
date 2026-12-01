@@ -47,8 +47,9 @@ main{padding:4px 14px calc(96px + var(--safe-b));max-width:680px;margin:0 auto}
 .check.on{background:var(--green);border-color:var(--green);color:#fff}
 .check.on::after{content:"";width:9px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
-.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--chip);white-space:nowrap}
-.pill.red{background:var(--red-soft);color:var(--red)}.pill.orange{background:var(--orange-soft);color:var(--orange)}.pill.green{background:var(--green-soft);color:var(--green)}.pill.blue{background:var(--accent-soft);color:var(--accent)}
+.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--chip);white-space:nowrap;line-height:1.35}
+.pill.red{background:var(--red-soft);color:var(--red)}.pill.orange{background:var(--orange-soft);color:var(--orange)}.pill.green{background:var(--green-soft);color:var(--green)}.pill.blue{background:var(--accent-soft);color:var(--accent)}.pill.tag{background:color-mix(in srgb,var(--accent) 14%,var(--chip));color:var(--accent)}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
 .quick button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;box-shadow:var(--shadow);cursor:pointer}
 .quick .ic{font-size:22px;line-height:1}
@@ -63,24 +64,29 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;backgroun
 nav.tabs button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 0;cursor:pointer}
 nav.tabs button .ic{font-size:21px;line-height:1.1}
 nav.tabs button.on{color:var(--accent);font-weight:600}
-.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 6px 20px rgba(59,91,253,.4);cursor:pointer}
-.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--chip);cursor:pointer}
-.btn.primary{background:var(--accent);color:#fff}.btn.danger{background:var(--red-soft);color:var(--red)}.btn.block{width:100%}.btn.sm{padding:7px 11px;font-size:14px;border-radius:10px}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 2px}
-.chip{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:15px;font-weight:600;cursor:pointer;min-width:48px;text-align:center}
+.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(59,91,253,.4);cursor:pointer}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--chip);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;flex-shrink:0}
+.btn.primary{background:var(--accent);color:#fff}.btn.danger{background:var(--red-soft);color:var(--red)}.btn.block{width:100%}.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 2px;align-items:center}
+.chips input.in{min-width:120px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:15px;font-weight:600;cursor:pointer;min-width:48px;text-align:center;display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.sm{padding:6px 10px;font-size:13px;min-width:0;border-radius:10px}
 .chips.big .chip{min-width:58px;padding:13px 10px;font-size:16px}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
-input.in,select.in,textarea.in{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px}
+.flabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.flabel .f{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input.in,select.in,textarea.in{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px;min-width:0}
 textarea.in{min-height:80px;resize:vertical}
 .inrow{display:flex;gap:8px;align-items:center}
-.stepper{display:flex;align-items:center;gap:6px}.stepper button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}.stepper span{min-width:44px;text-align:center;font-weight:700;font-size:18px}
+.inrow .in{flex:1;min-width:0}
+.stepper{display:flex;align-items:center;gap:6px}.stepper button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:20px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}.stepper span{min-width:44px;text-align:center;font-weight:700;font-size:18px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 .sheet{background:var(--bg);width:100%;max-width:680px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px calc(20px + var(--safe-b));animation:up .2s ease-out}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .sheet h3{margin:0 0 4px;font-size:21px}
-.sheet .foot{position:sticky;bottom:calc(-20px - var(--safe-b));background:var(--bg);padding:12px 0 calc(8px + var(--safe-b));margin-top:12px;display:flex;gap:8px}
+.sheet .foot{position:sticky;bottom:calc(-20px - var(--safe-b));background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(8px + var(--safe-b));margin-top:12px;display:flex;gap:8px}
 .sheet .foot .btn{flex:1}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}@keyframes fade{from{opacity:0}}
 .tl{margin:6px 0}
@@ -96,6 +102,10 @@ textarea.in{min-height:80px;resize:vertical}
 .spark i{width:6px;background:var(--accent);border-radius:2px 2px 0 0;opacity:.75}
 .search{display:flex;gap:8px;margin-bottom:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2>*{min-width:0}
+.copybar{border-color:var(--accent);background:var(--accent-soft)}
+.copybar .t{color:var(--ink)}
+.row .btns{flex-shrink:0}
 .listbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;font-weight:600;cursor:pointer}
 .listbtn .ic{font-size:20px}.listbtn .m{font-weight:400;color:var(--muted);font-size:13px}
 .toast{position:fixed;left:50%;top:calc(64px + var(--safe-t));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:40;animation:fade .2s;max-width:90%}
@@ -124,9 +134,11 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
   var RATIOS = ['1:2', '1:3', '1:4', '1:5', '1:6', '1:8', '1:10', '1:12', '1:15', '1:20', '1:25', '1:30'];
   var HEALTH = ['Healthy', 'Floating cells', 'Odd morphology', 'Contamination?', 'Myco test due'];
   var VESSELS = ['T25', 'T75', 'T175', '10 cm', '6 cm', '6-well', '12-well', '24-well', '96-well'];
+  var FLASK_TAGS = ['Stock', 'Experiment', 'Drug screen', 'Backup', 'Priority'];
   var EXP_STATUS = ['Planned', 'Active', 'Done', 'Failed', 'Cancelled'];
   var RESULTS = ['Worked', 'Partial', 'Failed', 'Inconclusive'];
   var TASK_CATS = ['Experiment', 'Cell culture', 'Buffer / prep', 'Ordering', 'Analysis', 'Reading', 'Meeting', 'Admin'];
+  var OPTION_DEFAULTS = { vessels: VESSELS, ratios: RATIOS, actions: ACTIONS, health: HEALTH, taskCats: TASK_CATS, tags: FLASK_TAGS };
 
   // ---------- ids and time ----------
   function uid(prefix) {
@@ -163,11 +175,12 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     d.setHours(+p[0] || 0, +p[1] || 0, 0, 0);
     return d.toISOString();
   }
-  function vesselsOf(d) {
-    return (d && d.settings && Array.isArray(d.settings.vessels) && d.settings.vessels.length)
-      ? d.settings.vessels
-      : VESSELS.slice();
+  function optionsOf(d, key) {
+    var arr = d && d.settings && d.settings[key];
+    if (key === 'tags') return Array.isArray(arr) ? arr : FLASK_TAGS.slice();
+    return (Array.isArray(arr) && arr.length) ? arr : (OPTION_DEFAULTS[key] || []).slice();
   }
+  function vesselsOf(d) { return optionsOf(d, 'vessels'); }
 
   // ---------- defaults ----------
   function step(name, day) { return { name: name, day: day }; }
@@ -177,7 +190,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     function pr(id, name, color, steps) { return { id: 'pr_' + id, name: name, color: color, steps: steps, updatedAt: t }; }
     return {
       schema: SCHEMA,
-      settings: { updatedAt: t, targetConfluence: 85, avoidWeekends: true, busyThreshold: 3, vessels: VESSELS.slice() },
+      settings: { updatedAt: t, targetConfluence: 85, avoidWeekends: true, busyThreshold: 3, vessels: VESSELS.slice(), ratios: RATIOS.slice(), actions: ACTIONS.slice(), health: HEALTH.slice(), taskCats: TASK_CATS.slice(), tags: FLASK_TAGS.slice() },
       cellLines: [
         cl('A549', 22, 'F-12K + 10% FBS'),
         cl('H358', 38, 'RPMI + 10% FBS'),
@@ -203,11 +216,40 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
 
   // ---------- merge (sync) ----------
   function newer(a, b) { return (a && a.updatedAt || '') >= (b && b.updatedAt || ''); }
+  function mergeSettings(a, b) {
+    if (!b) return a;
+    if (!a) return b;
+    var out = Object.assign({}, b, a);
+    var tsA = a._ts || {}, tsB = b._ts || {}, outTs = {};
+    var defA = a.updatedAt || '', defB = b.updatedAt || '';
+    var keys = {};
+    Object.keys(a).forEach(function (k) { if (k !== '_ts' && k !== 'updatedAt') keys[k] = 1; });
+    Object.keys(b).forEach(function (k) { if (k !== '_ts' && k !== 'updatedAt') keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var ta = tsA[k] || defA, tb = tsB[k] || defB;
+      if (k in a && (!(k in b) || ta >= tb)) { out[k] = a[k]; outTs[k] = ta; }
+      else { out[k] = b[k]; outTs[k] = tb; }
+    });
+    out._ts = outTs;
+    out.updatedAt = defA >= defB ? defA : defB;
+    return out;
+  }
+  function updateSettings(d, patch) {
+    var t = nowISO();
+    var cur = d.settings || {};
+    var ts = Object.assign({}, cur._ts || {});
+    Object.keys(cur).forEach(function (k) {
+      if (k !== '_ts' && k !== 'updatedAt' && !ts[k]) ts[k] = cur.updatedAt || '';
+    });
+    Object.keys(patch).forEach(function (k) { if (k !== '_ts' && k !== 'updatedAt') ts[k] = t; });
+    d.settings = Object.assign({}, cur, patch, { _ts: ts, updatedAt: t });
+    return d.settings;
+  }
   function merge(local, remote) {
     if (!remote) return local;
     if (!local) return remote;
     var out = { schema: SCHEMA };
-    out.settings = newer(local.settings, remote.settings) ? local.settings : remote.settings;
+    out.settings = mergeSettings(local.settings, remote.settings);
     var tomb = {};
     [local.tombstones || {}, remote.tombstones || {}].forEach(function (t) {
       Object.keys(t).forEach(function (k) { if (!tomb[k] || t[k] > tomb[k]) tomb[k] = t[k]; });
@@ -334,7 +376,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       var L = flaskLogs(d, f.id);
       for (var i = 1; i < L.length; i++) {
         var a = L[i - 1], b = L[i];
-        if (['Checked', 'Media change'].indexOf(a.action) < 0 && a.action !== 'Thawed') continue;
+        if (['Split', 'Seeded for exp', 'Harvested', 'Frozen down', 'Discarded'].indexOf(a.action) >= 0) continue;
         if (b.action === 'Thawed') continue;
         var c1 = a.confluence, c2 = b.confluence;
         if (!c1 || !c2 || c1 < 10 || c2 > 85 || c2 <= c1) continue;
@@ -396,7 +438,8 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
   // Which split ratio lands the target confluence on a weekday morning soonest after the split?
   function suggestRatio(d, flask, confAtSplit, splitTime, tdHours, target) {
     if (!confAtSplit) return null;
-    var ratios = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], best = null;
+    var custom = optionsOf(d, 'ratios').map(ratioNum).filter(Boolean);
+    var ratios = custom.length ? custom : [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], best = null;
     ratios.forEach(function (r) {
       var c = confAtSplit / r; if (c >= target) return;
       var hrs = tdHours * Math.log(target / c) / Math.LN2;
@@ -412,6 +455,24 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     var r = ratioNum(ratio); if (!r || !conf) return null;
     var c = conf / r, hrs = tdHours * Math.log(target / c) / Math.LN2;
     return dateISO(new Date(Date.now() + hrs * 3600000));
+  }
+  function applyBackdatedSplit(d, flaskId, splitTs, fallbackPassage) {
+    var L = flaskLogs(d, flaskId);
+    var earlier = L.filter(function (l) { return l.ts < splitTs; });
+    var later = L.filter(function (l) { return l.ts > splitTs; });
+    var entryPassage = fallbackPassage;
+    if (later.length) {
+      if (earlier.length) {
+        var prev = earlier[earlier.length - 1];
+        entryPassage = prev.passage != null ? (+prev.passage + (prev.action === 'Split' ? 1 : 0)) : fallbackPassage;
+      } else if (later[0].passage != null) {
+        entryPassage = +later[0].passage;
+      }
+      later.forEach(function (l) {
+        if (l.passage != null) upsert(d, 'logs', Object.assign({}, l, { passage: +l.passage + 1 }));
+      });
+    }
+    return entryPassage;
   }
   function flasksDue(d, uptoISO) {
     return d.flasks.filter(function (f) { return f.status === 'active'; }).map(function (f) { return forecastFlask(d, f); })
@@ -467,7 +528,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (!active.length) L.push('- none');
     active.forEach(function (f) {
       var fc = forecastFlask(d, f);
-      var s = '- ' + f.name + ' | ' + f.cellLine + ' | P' + (f.passage || '?') + ' | ' + (f.vessel || '');
+      var s = '- ' + f.name + ' | ' + f.cellLine + ' | P' + (f.passage || '?') + ' | ' + (f.vessel || '') + (f.tags && f.tags.length ? ' | tags: ' + f.tags.map(function (tg) { return '#' + tg; }).join(', ') : '');
       if (fc.last) s += ' | last ' + confLabel(fc.last.confluence) + ' ' + fc.last.action + ' on ' + localDateOfTs(fc.last.ts);
       if (fc.current != null) s += ' | est. now ~' + fc.current + '% | target on ' + fc.targetDate + ' | doubling ' + fc.td.hours.toFixed(0) + ' h (' + fc.td.source + ')';
       L.push(s);
@@ -611,13 +672,13 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
 
   var api = {
     SCHEMA: SCHEMA, COLLECTIONS: COLLECTIONS, CONFLUENCE: CONFLUENCE, ACTIONS: ACTIONS, RATIOS: RATIOS, HEALTH: HEALTH,
-    VESSELS: VESSELS, EXP_STATUS: EXP_STATUS, RESULTS: RESULTS, TASK_CATS: TASK_CATS, DAY_NAMES: DAY_NAMES, MONTHS: MONTHS,
+    VESSELS: VESSELS, FLASK_TAGS: FLASK_TAGS, OPTION_DEFAULTS: OPTION_DEFAULTS, EXP_STATUS: EXP_STATUS, RESULTS: RESULTS, TASK_CATS: TASK_CATS, DAY_NAMES: DAY_NAMES, MONTHS: MONTHS,
     uid: uid, nowISO: nowISO, dateISO: dateISO, todayISO: todayISO, parseDate: parseDate, addDays: addDays, diffDays: diffDays,
-    dow: dow, isWeekend: isWeekend, fmtDate: fmtDate, localDateOfTs: localDateOfTs, localTimeOfTs: localTimeOfTs, tsFromDateTime: tsFromDateTime, vesselsOf: vesselsOf,
-    defaultData: defaultData, merge: merge, normalize: normalize, stableStringify: stableStringify,
+    dow: dow, isWeekend: isWeekend, fmtDate: fmtDate, localDateOfTs: localDateOfTs, localTimeOfTs: localTimeOfTs, tsFromDateTime: tsFromDateTime, optionsOf: optionsOf, vesselsOf: vesselsOf,
+    defaultData: defaultData, merge: merge, updateSettings: updateSettings, normalize: normalize, stableStringify: stableStringify,
     upsert: upsert, remove: remove, byId: byId, findByName: findByName,
     buildSteps: buildSteps, checkPlan: checkPlan, weekendFreeStart: weekendFreeStart, shiftSteps: shiftSteps, autoStatus: autoStatus,
-    flaskLogs: flaskLogs, forecastFlask: forecastFlask, suggestRatio: suggestRatio, ratioForecast: ratioForecast, flasksDue: flasksDue, doublingFor: doublingFor, ratioNum: ratioNum,
+    flaskLogs: flaskLogs, forecastFlask: forecastFlask, suggestRatio: suggestRatio, ratioForecast: ratioForecast, applyBackdatedSplit: applyBackdatedSplit, flasksDue: flasksDue, doublingFor: doublingFor, ratioNum: ratioNum,
     PAPER_FIELDS: PAPER_FIELDS, parsePaperCards: parsePaperCards, formatPaperCard: formatPaperCard, savePaperCard: savePaperCard, matchPaper: matchPaper, searchPapers: searchPapers, libraryMarkdown: libraryMarkdown,
     agenda: agenda, overdue: overdue, expLabel: expLabel, confLabel: confLabel, summaryMarkdown: summaryMarkdown, AGENTS_MD: AGENTS_MD
   };
@@ -699,7 +760,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       var f = B.byId(d, 'flasks', fid) || { name: '(deleted flask)', cellLine: '', vessel: '', status: '' };
       var L = byFlask[fid];
       var passages = L.map(function (l) { return +l.passage || 0; }).concat([+f.passage || 0]).filter(Boolean);
-      return { name: f.name, cellLine: f.cellLine, vessel: f.vessel, status: f.status,
+      return { name: f.name, cellLine: f.cellLine, vessel: f.vessel, status: f.status, tags: f.tags || [],
         passageStart: passages.length ? Math.min.apply(null, passages) : null, passageEnd: passages.length ? Math.max.apply(null, passages) : null,
         entries: L.map(function (l) {
           return { date: B.localDateOfTs(l.ts), time: timeOf(l.ts), confluence: B.confLabel(l.confluence), action: l.action,
@@ -839,7 +900,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         if (!r.flasks.length) L.push('_No cell culture entries in this period._', '');
         r.flasks.forEach(function (f) {
           L.push('### ' + f.name, '');
-          L.push(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : ''), '');
+          L.push(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : '') + (f.tags && f.tags.length ? ' · ' + f.tags.map(function (t) { return '#' + t; }).join(' ') : ''), '');
           table(['Date', 'Time', 'Confluence', 'Action', 'Ratio', 'Passage', 'Health', 'Note'], f.entries.map(function (x) { return [B.fmtDate(x.date), x.time, x.confluence, x.action, x.ratio, x.passage, x.health, x.note]; }));
         });
       }
@@ -919,7 +980,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       if (sec === 'culture') {
         if (!r.flasks.length) o.push('<p class="r-empty">No cell culture entries in this period.</p>');
         r.flasks.forEach(function (f) {
-          o.push('<h3>' + h(f.name) + '</h3><p class="r-sub" style="margin:0 0 4px">' + h(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : '')) + '</p>');
+          o.push('<h3>' + h(f.name) + '</h3><p class="r-sub" style="margin:0 0 4px">' + h(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : '') + (f.tags && f.tags.length ? ' · ' + f.tags.map(function (t) { return '#' + t; }).join(' ') : '')) + '</p>');
           table(['Date', 'Time', 'Conf.', 'Action', 'Ratio', 'Pass.', 'Health', 'Note'], f.entries.map(function (x) { return [B.fmtDate(x.date), x.time, x.confluence, x.action, x.ratio, x.passage, x.health, x.note]; }));
         });
       }
@@ -1030,7 +1091,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         if (!r.flasks.length) o.push(para(run('No cell culture entries in this period.', { i: true, color: '888888' })));
         r.flasks.forEach(function (f) {
           o.push(para(run(f.name), 'Heading2'));
-          o.push(para(run(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : ''), { color: '555555' }), null, { keepNext: true }));
+          o.push(para(run(f.cellLine + ', ' + f.vessel + (f.passageStart ? ', P' + f.passageStart + (f.passageEnd !== f.passageStart ? ' to P' + f.passageEnd : '') : '') + (f.status && f.status !== 'active' ? ', ' + f.status : '') + (f.tags && f.tags.length ? ' · ' + f.tags.map(function (t) { return '#' + t; }).join(' ') : ''), { color: '555555' }), null, { keepNext: true }));
           o.push(dtable(['Date', 'Time', 'Conf.', 'Action', 'Ratio', 'Pass.', 'Health', 'Note'],
             f.entries.map(function (z) { return [B.fmtDate(z.date), z.time, z.confluence, z.action, z.ratio, z.passage, z.health, z.note]; }), [1.3, 0.75, 0.8, 1.3, 0.7, 0.75, 1.3, 2.9]));
         });
@@ -1114,7 +1175,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     data: B.normalize(lsGet(KEY_DATA) || B.defaultData()),
     gh: lsGet(KEY_GH),
     meta: lsGet(KEY_META) || { deviceId: B.uid('dev') },
-    tab: 'today', ui: { expFilter: 'Open', expQuery: '', showInactive: false },
+    tab: 'today', ui: { expFilter: 'Open', expQuery: '', showInactive: false, cellTag: 'All', cellGroup: 'none', copiedFlask: null },
     sync: { state: 'off', msg: 'Local only' }
   };
   lsSet(KEY_META, S.meta);
@@ -1136,6 +1197,46 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (h < 1) return Math.max(1, Math.round(h * 60)) + ' min ago';
     if (h < 24) return Math.round(h) + ' h ago';
     var d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago');
+  }
+  function flabel(text, rightHtml) {
+    return '<div class="flabel"><span class="f">' + text + '</span>' + (rightHtml || '') + '</div>';
+  }
+  function optListWith(key, current) {
+    var list = B.optionsOf(S.data, key).slice();
+    if (current && list.indexOf(current) < 0) list.push(current);
+    return list;
+  }
+  function allFlaskTags(extra) {
+    var seen = {}, out = [];
+    function add(t) { var s = String(t || '').trim(); if (!s || seen[s.toLowerCase()]) return; seen[s.toLowerCase()] = 1; out.push(s); }
+    B.optionsOf(S.data, 'tags').forEach(add);
+    S.data.flasks.forEach(function (f) { (f.tags || []).forEach(add); });
+    (extra || []).forEach(add);
+    return out;
+  }
+  function tagPickerHtml(selected, newTagVal, labelText) {
+    var all = allFlaskTags(selected);
+    var sel = selected || [];
+    return flabel(labelText || 'Tags', '<button class="btn sm" data-a="openLists" data-v="tags">Manage tags</button>') +
+      '<div class="chips">' + (all.length ? all.map(function (tg) {
+        var on = sel.indexOf(tg) >= 0;
+        return '<button class="chip sm' + (on ? ' on' : '') + '" data-a="toggleTag" data-v="' + esc(tg) + '">#' + esc(tg) + '</button>';
+      }).join('') : '<span class="note" style="margin:0">No tags yet.</span>') + '</div>' +
+      '<div class="inrow" style="margin-top:6px"><input class="in" data-bind="quickTag" value="' + esc(newTagVal || '') + '" placeholder="New tag, e.g. ATF4, KRAS, Stock"><button class="btn sm" data-a="quickAddTag">+ Tag</button></div>';
+  }
+  function nextFlaskNames(srcName, cellLine, vessel, count) {
+    var existing = {};
+    S.data.flasks.forEach(function (f) { existing[f.name.toLowerCase()] = 1; });
+    var m = /^(.*?)-(\d+)$/.exec(srcName || '');
+    var prefix = m ? m[1] : (srcName || (cellLine + '-' + vessel));
+    var start = m ? (+m[2] + 1) : 2;
+    var out = [];
+    while (out.length < count) {
+      var cand = prefix + '-' + start;
+      if (!existing[cand.toLowerCase()]) { out.push(cand); existing[cand.toLowerCase()] = 1; }
+      start++;
+    }
+    return out;
   }
   function chips(key, values, cur, labelFn, cls) {
     return '<div class="chips ' + (cls || '') + '">' + values.map(function (v) {
@@ -1169,8 +1270,20 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   }
 
   // ---------- sheets ----------
-  var SS = null;
-  function openSheet(renderFn, st) {
+  var SS = null, SS_STACK = [];
+  function openSheet(renderFn, st, opts) {
+    if (opts && opts.push && SS) {
+      SS_STACK.push(SS);
+      SS = { render: renderFn, st: st || {} };
+      if (!$('#sheetbg')) {
+        var bg0 = document.createElement('div'); bg0.className = 'sheet-bg'; bg0.id = 'sheetbg';
+        bg0.innerHTML = '<div class="sheet" id="sheet"></div>';
+        bg0.addEventListener('click', function (e) { if (e.target === bg0) closeSheet(); });
+        document.body.appendChild(bg0);
+      }
+      refreshSheet();
+      return;
+    }
     closeSheet();
     SS = { render: renderFn, st: st || {} };
     var bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheetbg';
@@ -1185,7 +1298,11 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     el.innerHTML = '<div class="grab"></div>' + SS.render(SS.st);
     el.scrollTop = top;
   }
-  function closeSheet() { var bg = $('#sheetbg'); if (bg) bg.remove(); SS = null; stopMic(); }
+  function popOrCloseSheet() {
+    if (SS_STACK.length) { SS = SS_STACK.pop(); refreshSheet(); }
+    else closeSheet();
+  }
+  function closeSheet() { var bg = $('#sheetbg'); if (bg) bg.remove(); SS = null; SS_STACK = []; stopMic(); }
 
   // ---------- voice ----------
   var rec = null;
@@ -1339,20 +1456,86 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (L.length < 2) return '';
     return '<div class="spark">' + L.map(function (l) { return '<i style="height:' + Math.max(3, Math.min(100, l.confluence || 0) * 0.28) + 'px" title="' + B.confLabel(l.confluence) + '"></i>'; }).join('') + '</div>';
   }
+  function flaskCardHtml(d, f) {
+    var fc = B.forecastFlask(d, f), L = fc.last;
+    var pills = '<span class="pill">' + esc(f.cellLine) + '</span>' +
+      '<span class="pill">P' + (f.passage || '?') + '</span>' +
+      (f.vessel ? '<span class="pill">' + esc(f.vessel) + '</span>' : '') +
+      (f.condition ? '<span class="pill blue">' + esc(f.condition) + '</span>' : '') +
+      (f.tags || []).map(function (tg) { return '<span class="pill tag">#' + esc(tg) + '</span>'; }).join('');
+    return '<div class="card"><div class="row" style="border:0;padding:0"><div class="main tap" data-a="openFlask" data-f="' + f.id + '"><div class="t" style="font-size:17px">' + esc(f.name) + '</div>' +
+      '<div class="pills">' + pills + '</div></div>' + spark(d, f) + '</div>' +
+      '<div class="m" style="margin-top:8px;color:var(--muted);font-size:14px">' +
+      (L ? 'Last: <b>' + B.confLabel(L.confluence) + '</b> ' + esc(L.action.toLowerCase()) + (L.action === 'Split' && L.splitRatio ? ' ' + L.splitRatio : '') + ', ' + ago(L.ts) : 'No checks yet') +
+      (fc.current != null ? '<br>Now ~<b>' + fc.current + '%</b> · ' + (fc.targetDate <= B.todayISO() ? '<b>ready to split</b>' : S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true })) + ' · doubling ' + fc.td.hours.toFixed(0) + ' h' + (fc.td.source !== 'default' ? ' (learned)' : '') : '') + '</div>' +
+      (fc.weekendTip ? '<div class="tip">' + esc(fc.weekendTip) + '</div>' : '') +
+      '<div class="btns" style="margin-top:10px"><button class="btn primary sm" data-a="logFlask" data-f="' + f.id + '">Log check</button><button class="btn sm" data-a="quickSplit" data-f="' + f.id + '">Split</button><button class="btn sm" data-a="openFlask" data-f="' + f.id + '">History</button><button class="btn sm" data-a="copyFlask" data-f="' + f.id + '">Copy</button></div></div>';
+  }
   function viewCells() {
     var d = S.data, h = '';
-    var active = d.flasks.filter(function (f) { return f.status === 'active'; });
-    if (!active.length) h += '<div class="card"><div class="empty">No active flasks. Tap + to add your first one. After that, every check is 3 taps.</div></div>';
-    active.sort(function (a, b) { return a.name < b.name ? -1 : 1; }).forEach(function (f) {
-      var fc = B.forecastFlask(d, f), L = fc.last;
-      h += '<div class="card"><div class="row" style="border:0;padding:0"><div class="main tap" data-a="openFlask" data-f="' + f.id + '"><div class="t" style="font-size:17px">' + esc(f.name) + '</div>' +
-        '<div class="m"><span class="pill">' + esc(f.cellLine) + '</span> <span class="pill">P' + (f.passage || '?') + '</span> <span class="pill">' + esc(f.vessel || '') + '</span>' + (f.condition ? ' <span class="pill blue">' + esc(f.condition) + '</span>' : '') + '</div></div>' + spark(d, f) + '</div>' +
-        '<div class="m" style="margin-top:8px;color:var(--muted);font-size:14px">' +
-        (L ? 'Last: <b>' + B.confLabel(L.confluence) + '</b> ' + esc(L.action.toLowerCase()) + (L.action === 'Split' && L.splitRatio ? ' ' + L.splitRatio : '') + ', ' + ago(L.ts) : 'No checks yet') +
-        (fc.current != null ? '<br>Now ~<b>' + fc.current + '%</b> · ' + (fc.targetDate <= B.todayISO() ? '<b>ready to split</b>' : S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true })) + ' · doubling ' + fc.td.hours.toFixed(0) + ' h' + (fc.td.source !== 'default' ? ' (learned)' : '') : '') + '</div>' +
-        (fc.weekendTip ? '<div class="tip">' + esc(fc.weekendTip) + '</div>' : '') +
-        '<div class="btns" style="margin-top:10px"><button class="btn primary sm" data-a="logFlask" data-f="' + f.id + '">Log check</button><button class="btn sm" data-a="quickSplit" data-f="' + f.id + '">Split</button><button class="btn sm" data-a="openFlask" data-f="' + f.id + '">History</button></div></div>';
-    });
+    if (S.ui.copiedFlask) {
+      var cf = B.byId(d, 'flasks', S.ui.copiedFlask);
+      if (cf) {
+        h += '<div class="card copybar"><div class="row" style="border:0;padding:0"><div class="main"><div class="t">Copied: ' + esc(cf.name) + '</div><div class="m">' + esc(cf.cellLine) + ' · P' + (cf.passage || '?') + ' · ' + esc(cf.vessel || '') + (cf.tags && cf.tags.length ? ' · ' + cf.tags.map(function (x) { return '#' + esc(x); }).join(' ') : '') + '</div></div><button class="btn sm" data-a="clearCopy" aria-label="Clear">✕</button></div>' +
+          '<div class="btns" style="margin-top:8px"><button class="btn primary sm" data-a="pasteOne">Paste 1 copy</button><button class="btn sm" data-a="pasteMulti">Paste multiple…</button></div></div>';
+      } else { S.ui.copiedFlask = null; }
+    }
+    var active = d.flasks.filter(function (f) { return f.status === 'active'; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    if (!active.length) {
+      h += '<div class="card"><div class="empty">No active flasks. Tap + to add your first one. After that, every check is 3 taps.</div></div>';
+    } else {
+      var usedTags = {}, untagged = 0;
+      active.forEach(function (f) {
+        if (f.tags && f.tags.length) f.tags.forEach(function (tg) { usedTags[tg] = (usedTags[tg] || 0) + 1; });
+        else untagged++;
+      });
+      var tagKeys = Object.keys(usedTags).sort();
+      var curTag = S.ui.cellTag || 'All';
+      if (curTag !== 'All' && curTag !== '__untagged__' && !usedTags[curTag]) { curTag = 'All'; S.ui.cellTag = 'All'; }
+      h += '<div class="chips" style="margin-bottom:8px">';
+      h += '<button class="chip sm' + (S.ui.cellGroup === 'none' ? ' on' : '') + '" data-a="cellGroup" data-v="none">List</button>';
+      h += '<button class="chip sm' + (S.ui.cellGroup === 'tag' ? ' on' : '') + '" data-a="cellGroup" data-v="tag">Group by tag</button>';
+      h += '<button class="chip sm' + (S.ui.cellGroup === 'line' ? ' on' : '') + '" data-a="cellGroup" data-v="line">Group by line</button>';
+      h += '<button class="btn primary sm" style="margin-left:auto" data-a="batchLog">Batch log</button>';
+      h += '</div>';
+      if (tagKeys.length) {
+        h += '<div class="chips" style="margin-bottom:10px">' +
+          '<button class="chip sm' + (curTag === 'All' ? ' on' : '') + '" data-a="cellTag" data-v="All">All (' + active.length + ')</button>' +
+          tagKeys.map(function (tg) {
+            return '<button class="chip sm' + (curTag === tg ? ' on' : '') + '" data-a="cellTag" data-v="' + esc(tg) + '">#' + esc(tg) + ' (' + usedTags[tg] + ')</button>';
+          }).join('') +
+          (untagged ? '<button class="chip sm' + (curTag === '__untagged__' ? ' on' : '') + '" data-a="cellTag" data-v="__untagged__">Untagged (' + untagged + ')</button>' : '') +
+          '</div>';
+      }
+      var shown = active.filter(function (f) {
+        if (curTag === 'All') return true;
+        if (curTag === '__untagged__') return !(f.tags && f.tags.length);
+        return (f.tags || []).indexOf(curTag) >= 0;
+      });
+      if (S.ui.cellGroup === 'tag') {
+        var groups = {};
+        shown.forEach(function (f) {
+          var tgs = (f.tags && f.tags.length) ? f.tags : ['Untagged'];
+          tgs.forEach(function (tg) {
+            if (curTag !== 'All' && curTag !== '__untagged__' && tg !== curTag) return;
+            (groups[tg] = groups[tg] || []).push(f);
+          });
+        });
+        Object.keys(groups).sort(function (a, b) { if (a === 'Untagged') return 1; if (b === 'Untagged') return -1; return a < b ? -1 : 1; }).forEach(function (tg) {
+          h += '<div class="daysec">' + (tg === 'Untagged' ? 'Untagged' : '#' + esc(tg)) + ' <span class="pill">' + groups[tg].length + '</span></div>';
+          h += groups[tg].map(function (f) { return flaskCardHtml(d, f); }).join('');
+        });
+      } else if (S.ui.cellGroup === 'line') {
+        var byLine = {};
+        shown.forEach(function (f) { var k = f.cellLine || 'Other'; (byLine[k] = byLine[k] || []).push(f); });
+        Object.keys(byLine).sort().forEach(function (ln) {
+          h += '<div class="daysec">' + esc(ln) + ' <span class="pill">' + byLine[ln].length + '</span></div>';
+          h += byLine[ln].map(function (f) { return flaskCardHtml(d, f); }).join('');
+        });
+      } else {
+        h += shown.map(function (f) { return flaskCardHtml(d, f); }).join('');
+      }
+    }
     var inactive = d.flasks.filter(function (f) { return f.status !== 'active'; });
     if (inactive.length) {
       h += '<button class="btn block" data-a="toggleInactive">' + (S.ui.showInactive ? 'Hide' : 'Show') + ' frozen / discarded (' + inactive.length + ')</button>';
@@ -1400,7 +1583,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       lb('notesSheet', '🗒️', 'Notes', d.notes.length + ' notes') +
       lb('protocolsSheet', '📋', 'Protocol templates', d.protocols.length + ' templates, edit step timings') +
       lb('linesSheet', '🧬', 'Cell lines', d.cellLines.length + ' lines, doubling times') +
-      lb('vesselsSheet', '🧫', 'Plate / vessel types', B.vesselsOf(d).length + ' types (add or remove)') +
+      lb('vesselsSheet', '🎛️', 'Customize options & tags', 'Plates (' + B.optionsOf(d, 'vessels').length + '), tags (' + B.optionsOf(d, 'tags').length + '), ratios, actions, health, tasks') +
       lb('settingsSheet', '⚙️', 'Scheduling rules', 'Split target ' + d.settings.targetConfluence + '%, weekends ' + (d.settings.avoidWeekends ? 'protected' : 'allowed')) +
       lb('syncSheet', '🔄', 'Sync (GitHub)', S.gh ? S.gh.owner + '/' + S.gh.repo : 'Not set up, data is on this device only') +
       lb('aiSheet', '🤖', 'Connect an AI', 'Claude, ChatGPT, Gemini, any agent') +
@@ -1408,7 +1591,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       '<div class="note" style="text-align:center;margin-top:16px">BenchMate · your data, your repo. Works offline.</div>';
   }
 
-  function markSetting(k) { if (!S.data.settings[k]) S.data.settings = Object.assign({}, S.data.settings, (function () { var o = {}; o[k] = true; return o; })(), { updatedAt: new Date().toISOString() }); }
+  function markSetting(k) { if (!S.data.settings[k]) { var o = {}; o[k] = true; B.updateSettings(S.data, o); } }
   // Protocol sheet: "Looks right" marks the timings as reviewed even without edits
   // ---------- sheets: flask ----------
   function pickFlaskSheet() {
@@ -1419,11 +1602,6 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         return '<button class="listbtn" data-a="logFlask" data-f="' + f.id + '"><span style="flex:1">' + esc(f.name) + '<div class="m">' + esc(f.cellLine) + ' · P' + (f.passage || '?') + (fc.current != null ? ' · ~' + fc.current + '% now' : '') + '</div></span>›</button>';
       }).join('') : '<div class="empty">No active flasks yet.</div>') + '<button class="btn block" data-a="newFlask">+ New flask</button>';
     });
-  }
-  function vesselListWith(current) {
-    var list = B.vesselsOf(S.data).slice();
-    if (current && list.indexOf(current) < 0) list.push(current);
-    return list;
   }
   function logFlaskSheet(fid, preset) {
     var f = B.byId(S.data, 'flasks', fid); if (!f) return;
@@ -1441,35 +1619,37 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
         '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
-      h += '<label class="f">Action</label>' + chips('action', B.ACTIONS, st.action);
+      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
       if (st.action === 'Split') {
-        h += '<label class="f">Split ratio · passage becomes P' + ((+f.passage || 0) + 1) + '</label>' + chips('ratio', B.RATIOS, st.ratio, null, 'big');
+        h += flabel('Split ratio · passage becomes P' + ((+f.passage || 0) + 1), '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
         h += '<label class="f">Also seed separate flasks? (e.g. DMSO vs drug)</label>' + chips('branches', [0, 1, 2, 3, 4], st.branches, function (v) { return v ? '+' + v : 'No'; });
         if (st.branches) {
           for (var bi = 0; bi < st.branches; bi++) h += '<input class="in" style="margin-top:6px" data-bind="br' + bi + '" value="' + esc(st['br' + bi] || '') + '" placeholder="Flask ' + (bi + 1) + ' condition, e.g. ' + ['DMSO', 'Drug 1 µM', 'siNT', 'siEIF2B5'][bi] + '">';
-          h += '<label class="f">New flasks are</label>' + chips('brVessel', vesselListWith(st.brVessel || f.vessel), st.brVessel || f.vessel);
+          h += flabel('New flasks are', '<button class="btn sm" data-a="openLists" data-v="vessels">Edit</button>') + chips('brVessel', optListWith('vessels', st.brVessel || f.vessel), st.brVessel || f.vessel);
           h += '<label class="f">This flask (' + esc(f.name) + ')</label>' + chips('keepParent', [true, false], st.keepParent, function (v) { return v ? 'Keep growing it too' : 'Used up in the split'; });
           h += '<div class="note">Each new flask gets its own history and forecast, starting at ' + (st.ratio || 'the chosen ratio') + ' from this split.</div>';
         }
       }
-      h += '<label class="f">Health</label>' + chips('health', B.HEALTH, st.health);
+      h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
       if (fc && fc.targetDate && ['Frozen down', 'Discarded', 'Harvested'].indexOf(st.action) < 0) {
         h += '<div class="note">Forecast: ~' + S.data.settings.targetConfluence + '% on <b>' + B.fmtDate(fc.targetDate, { rel: true }) + '</b>' + (B.isWeekend(fc.targetDate) ? ' <span class="pill red">weekend</span>' : '') + ' (doubling ' + fc.td.hours.toFixed(0) + ' h)</div>';
         if (fc.weekendTip) h += '<div class="tip">' + esc(fc.weekendTip) + (fc.ratioTip ? ' <button class="btn sm" data-a="pick" data-k="ratio" data-v="' + fc.ratioTip.ratio + '">Use ' + fc.ratioTip.ratio + '</button>' : '') + '</div>';
       }
-      h += '<label class="f">Note <span style="float:right">' + micBtn('note') + '</span></label><textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
+      h += tagPickerHtml(st.tags, st.quickTag, 'Plate tags (updates flask)');
+      h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveLog" data-f="' + fid + '">Save</button></div>';
       return h;
-    }, Object.assign({ date: today, time: B.localTimeOfTs(now), confluence: null, action: 'Checked', ratio: null, health: 'Healthy', next: 'auto', note: '', branches: 0, keepParent: true, brVessel: null }, preset || {}));
+    }, Object.assign({ date: today, time: B.localTimeOfTs(now), confluence: null, action: 'Checked', ratio: null, health: 'Healthy', next: 'auto', note: '', tags: (f.tags || []).slice(), quickTag: '', branches: 0, keepParent: true, brVessel: null }, preset || {}));
   }
   function saveLog(fid) {
     var st = SS.st, f = B.byId(S.data, 'flasks', fid);
     if (!st.confluence && ['Checked', 'Split'].indexOf(st.action) >= 0) { toast('Pick a confluence'); return; }
     if (st.action === 'Split' && !st.ratio) { toast('Pick a split ratio'); return; }
     var ts = B.tsFromDateTime(st.date, st.time);
-    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.action === 'Split' ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: f.passage });
-    var nf = Object.assign({}, f);
+    var entryPassage = st.action === 'Split' ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
+    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.action === 'Split' ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+    var nf = Object.assign({}, f, { tags: (st.tags || []).slice() });
     if (st.action === 'Split') nf.passage = (+f.passage || 0) + 1;
     if (st.action === 'Frozen down') nf.status = 'frozen';
     if (st.action === 'Discarded') nf.status = 'discarded';
@@ -1479,7 +1659,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       for (var i = 0; i < st.branches; i++) {
         var label = (st['br' + i] || '').trim() || String.fromCharCode(66 + i);
         var nb = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: f.name + '-' + label.replace(/\s+/g, ''), cellLine: f.cellLine, vessel: st.brVessel || f.vessel,
-          passage: nf.passage, status: 'active', condition: label, parentId: f.id, createdAt: ts });
+          passage: nf.passage, status: 'active', condition: label, tags: (st.tags || []).slice(), parentId: f.id, createdAt: ts });
         B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: nb.id, ts: ts, confluence: st.confluence, action: 'Split', splitRatio: st.ratio,
           health: st.health, note: 'Branched from ' + f.name, nextCheckDays: null, passage: f.passage });
         made.push(nb.name);
@@ -1501,12 +1681,12 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
         '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
-      h += '<label class="f">Action</label>' + chips('action', B.ACTIONS, st.action);
-      if (st.action === 'Split') h += '<label class="f">Split ratio</label>' + chips('ratio', B.RATIOS, st.ratio, null, 'big');
+      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
+      if (st.action === 'Split') h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
       h += '<label class="f">Passage at check</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div>';
-      h += '<label class="f">Health</label>' + chips('health', B.HEALTH, st.health);
+      h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
-      h += '<label class="f">Note <span style="float:right">' + micBtn('note') + '</span></label><textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
+      h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<button class="btn danger block" style="margin-top:12px" data-a="delLogFromEdit" data-l="' + lid + '" data-f="' + f.id + '">Delete entry</button>';
       h += '<div class="foot"><button class="btn" data-a="openFlask" data-f="' + f.id + '">Back</button><button class="btn primary" data-a="saveLogEdit" data-l="' + lid + '" data-f="' + f.id + '">Save</button></div>';
       return h;
@@ -1522,19 +1702,74 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       note: l.note || ''
     });
   }
+  function batchLogSheet() {
+    var active = S.data.flasks.filter(function (f) { return f.status === 'active'; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    if (!active.length) { toast('No active flasks to log'); return; }
+    var curTag = S.ui.cellTag || 'All';
+    var pre = active.filter(function (f) {
+      if (curTag === 'All') return true;
+      if (curTag === '__untagged__') return !(f.tags && f.tags.length);
+      return (f.tags || []).indexOf(curTag) >= 0;
+    }).map(function (f) { return f.id; });
+    if (!pre.length) pre = active.map(function (f) { return f.id; });
+    var now = new Date().toISOString(), today = B.todayISO(), yest = B.addDays(today, -1);
+    openSheet(function (st) {
+      var n = st.selected.length;
+      var h = '<h3>Batch log flasks</h3><div class="note">Log the same check or split across multiple plates in one tap.</div>';
+      h += flabel('Flasks (' + n + '/' + active.length + ')', '<div class="btns"><button class="btn sm" data-a="batchSelectAll" data-v="all">All</button><button class="btn sm" data-a="batchSelectAll" data-v="none">None</button></div>');
+      h += '<div class="chips">' + active.map(function (f) {
+        var on = st.selected.indexOf(f.id) >= 0;
+        return '<button class="chip sm' + (on ? ' on' : '') + '" data-a="toggleBatchFlask" data-f="' + f.id + '">' + esc(f.name) + '</button>';
+      }).join('') + '</div>';
+      h += '<label class="f">When</label><div class="chips">' +
+        '<button class="chip' + (st.date === today ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + today + '">Today</button>' +
+        '<button class="chip' + (st.date === yest ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + yest + '">Yesterday</button>' +
+        '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
+        '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
+      h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
+      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
+      if (st.action === 'Split') h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
+      h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
+      h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
+      h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
+      h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveBatchLog">Log ' + n + ' flask' + (n === 1 ? '' : 's') + '</button></div>';
+      return h;
+    }, { selected: pre, date: today, time: B.localTimeOfTs(now), confluence: null, action: 'Checked', ratio: null, health: 'Healthy', next: 'auto', note: '' });
+  }
+  function pasteFlaskSheet(fid) {
+    var src = B.byId(S.data, 'flasks', fid); if (!src) return;
+    var last = B.flaskLogs(S.data, src.id).slice(-1)[0];
+    openSheet(function (st) {
+      var names = nextFlaskNames(src.name, src.cellLine, st.vessel, st.count);
+      var h = '<h3>Paste / duplicate flask</h3><div class="note">From <b>' + esc(src.name) + '</b> (' + esc(src.cellLine) + ')</div>';
+      h += '<label class="f">How many copies?</label>' + chips('count', [1, 2, 3, 4, 5, 6, 8, 10], st.count);
+      h += flabel('Vessel', '<button class="btn sm" data-a="openLists" data-v="vessels">Edit</button>') + chips('vessel', optListWith('vessels', st.vessel), st.vessel);
+      h += '<div class="grid2"><div><label class="f">Passage</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div></div>' +
+        '<div><label class="f">Condition (optional)</label><input class="in" data-bind="condition" value="' + esc(st.condition) + '" placeholder="e.g. DMSO"></div></div>';
+      if (last) {
+        h += '<label class="f">Also copy latest check? (' + B.confLabel(last.confluence) + ' ' + esc(last.action) + ', ' + B.fmtDate(B.localDateOfTs(last.ts), { rel: true }) + ')</label>' +
+          chips('copyLog', [true, false], st.copyLog, function (v) { return v ? 'Yes, copy check' : 'No, empty history'; });
+      }
+      h += tagPickerHtml(st.tags, st.quickTag, 'Tags for new plates');
+      h += '<div class="note" style="margin-top:10px">Will create: <b>' + names.map(esc).join(', ') + '</b></div>';
+      h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="doPaste" data-f="' + src.id + '">Create ' + st.count + ' flask' + (st.count > 1 ? 's' : '') + '</button></div>';
+      return h;
+    }, { count: 2, vessel: src.vessel, passage: +src.passage || 0, condition: src.condition || '', tags: (src.tags || []).slice(), quickTag: '', copyLog: !!last });
+  }
   function newFlaskSheet() {
     var vessels = B.vesselsOf(S.data);
     var defVessel = vessels.indexOf('T75') >= 0 ? 'T75' : (vessels[0] || 'T75');
     openSheet(function (st) {
-      var vlist = vesselListWith(st.vessel);
+      var vlist = optListWith('vessels', st.vessel);
       var auto = st.cellLine ? st.cellLine + '-' + st.vessel + '-' + (S.data.flasks.filter(function (f) { return f.cellLine === st.cellLine; }).length + 1) : '';
       return '<h3>New flask</h3><label class="f">Cell line</label>' + chips('cellLine', S.data.cellLines.map(function (c) { return c.name; }), st.cellLine) +
-        '<label class="f">Vessel <button class="btn sm" style="float:right" data-a="vesselsSheet">Edit types</button></label>' + chips('vessel', vlist, st.vessel) +
+        flabel('Vessel', '<button class="btn sm" data-a="openLists" data-v="vessels">Edit types</button>') + chips('vessel', vlist, st.vessel) +
         '<label class="f">Passage</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div>' +
         '<label class="f">Name</label><input class="in" data-bind="name" placeholder="' + esc(auto || 'e.g. A549-T75-1') + '" value="' + esc(st.name) + '">' +
+        tagPickerHtml(st.tags, st.quickTag, 'Tags (optional)') +
         '<label class="f">Starting point</label>' + chips('start', ['Thawed', 'Checked', 'Split'], st.start, function (v) { return v === 'Checked' ? 'Existing flask' : v === 'Split' ? 'From a split' : 'Just thawed'; }) +
         '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveFlask">Create + log</button></div>';
-    }, { cellLine: null, vessel: defVessel, passage: 5, name: '', start: 'Checked' });
+    }, { cellLine: null, vessel: defVessel, passage: 5, name: '', tags: [], quickTag: '', start: 'Checked' });
   }
   function openFlaskSheet(fid) {
     var f = B.byId(S.data, 'flasks', fid); if (!f) return;
@@ -1546,13 +1781,15 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         (f.parentId && B.byId(S.data, 'flasks', f.parentId) ? '<div class="note">Branched from ' + esc(B.byId(S.data, 'flasks', f.parentId).name) + '</div>' : '') +
         '<div class="grid2"><div><label class="f">Passage</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div></div>' +
         '<div><label class="f">Status</label>' + chips('status', ['active', 'frozen', 'discarded'], st.status) + '</div></div>' +
-        '<label class="f">Vessel <button class="btn sm" style="float:right" data-a="vesselsSheet">Edit types</button></label>' + chips('vessel', vesselListWith(st.vessel), st.vessel) +
-        '<label class="f">History (' + L.length + ') <button class="btn sm" style="float:right" data-a="logPastFlask" data-f="' + fid + '">+ Add past entry</button></label><div class="card">' + (L.length ? L.map(function (l) {
-          return '<div class="row"><div class="main"><div class="t">' + B.confLabel(l.confluence) + ' · ' + esc(l.action) + (l.action === 'Split' && l.splitRatio ? ' ' + l.splitRatio : '') + (l.passage != null ? ' · P' + l.passage : '') + '</div><div class="m">' + B.fmtDate(B.localDateOfTs(l.ts)) + ' ' + new Date(l.ts).toTimeString().slice(0, 5) + (l.health && l.health !== 'Healthy' ? ' · ' + esc(l.health) : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-a="editLog" data-l="' + l.id + '" data-f="' + fid + '">Edit</button><button class="btn sm danger" data-a="delLog" data-l="' + l.id + '">✕</button></div>';
+        flabel('Vessel', '<button class="btn sm" data-a="openLists" data-v="vessels">Edit types</button>') + chips('vessel', optListWith('vessels', st.vessel), st.vessel) +
+        tagPickerHtml(st.tags, st.quickTag, 'Tags') +
+        flabel('History (' + L.length + ')', '<button class="btn sm" data-a="logPastFlask" data-f="' + fid + '">+ Add past entry</button>') + '<div class="card">' + (L.length ? L.map(function (l) {
+          return '<div class="row"><div class="main"><div class="t">' + B.confLabel(l.confluence) + ' · ' + esc(l.action) + (l.action === 'Split' && l.splitRatio ? ' ' + l.splitRatio : '') + (l.passage != null ? ' · P' + l.passage : '') + '</div><div class="m">' + B.fmtDate(B.localDateOfTs(l.ts)) + ' ' + new Date(l.ts).toTimeString().slice(0, 5) + (l.health && l.health !== 'Healthy' ? ' · ' + esc(l.health) : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><div class="btns"><button class="btn sm" data-a="editLog" data-l="' + l.id + '" data-f="' + fid + '">Edit</button><button class="btn sm danger" data-a="delLog" data-l="' + l.id + '">✕</button></div></div>';
         }).join('') : '<div class="empty">No entries</div>') + '</div>' +
+        '<button class="btn block" style="margin-bottom:8px" data-a="pasteFromFlask" data-f="' + fid + '">Duplicate / paste copies…</button>' +
         '<button class="btn danger block" data-a="delFlask" data-f="' + fid + '">Delete flask and its history</button>' +
         '<div class="foot"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="saveFlaskEdit" data-f="' + fid + '">Save</button></div>';
-    }, { name: f.name, passage: +f.passage || 0, status: f.status, vessel: f.vessel, condition: f.condition || '' });
+    }, { name: f.name, passage: +f.passage || 0, status: f.status, vessel: f.vessel, condition: f.condition || '', tags: (f.tags || []).slice(), quickTag: '' });
   }
 
   // ---------- sheets: experiments ----------
@@ -1608,7 +1845,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += '<label class="f">Title / question</label><input class="in" data-bind="title" value="' + esc(st.title) + '">';
       h += '<div class="grid2"><div><label class="f">Target / antibody</label><input class="in" data-bind="target" value="' + esc(st.target) + '"></div><div><label class="f">Treatment</label><input class="in" data-bind="treatment" value="' + esc(st.treatment) + '"></div></div>';
       h += '<button class="btn block" data-a="calcForExp" data-e="' + e.id + '" style="margin-top:14px">🧮 Calculators for this run</button>';
-      h += '<label class="f">Notes, conditions, troubleshooting <span style="float:right">' + micBtn('notes') + '</span></label><textarea class="in" data-bind="notes" placeholder="Antibody dilution, lysis buffer, passage, what went wrong...">' + esc(st.notes) + '</textarea>';
+      h += flabel('Notes, conditions, troubleshooting', micBtn('notes')) + '<textarea class="in" data-bind="notes" placeholder="Antibody dilution, lysis buffer, passage, what went wrong...">' + esc(st.notes) + '</textarea>';
       h += '<button class="btn danger block" data-a="delExp" data-e="' + e.id + '" style="margin-top:14px">Delete experiment</button>';
       h += '<div class="foot"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="saveExp" data-e="' + e.id + '">Save</button></div>';
       return h;
@@ -1619,12 +1856,12 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   function taskSheet(tid) {
     var t = tid ? B.byId(S.data, 'tasks', tid) : null, today = B.todayISO();
     openSheet(function (st) {
-      return '<h3>' + (t ? 'Edit task' : 'New task') + '</h3><label class="f">Task <span style="float:right">' + micBtn('title') + '</span></label><textarea class="in" style="min-height:56px" data-bind="title" placeholder="Make 10x TBST, order ATF4 antibody...">' + esc(st.title) + '</textarea>' +
+      return '<h3>' + (t ? 'Edit task' : 'New task') + '</h3>' + flabel('Task', micBtn('title')) + '<textarea class="in" style="min-height:56px" data-bind="title" placeholder="Make 10x TBST, order ATF4 antibody...">' + esc(st.title) + '</textarea>' +
         '<label class="f">When</label><div class="chips">' + [['Today', today], ['Tomorrow', B.addDays(today, 1)], ['In 2 days', B.addDays(today, 2)], ['No date', '']].map(function (x) {
           return '<button class="chip' + (st.date === x[1] ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + x[1] + '">' + x[0] + '</button>';
         }).join('') + '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '"></div>' +
         (st.date && B.isWeekend(st.date) ? '<div class="tip">That is a weekend.</div>' : '') +
-        '<label class="f">Category</label>' + chips('category', B.TASK_CATS, st.category) +
+        flabel('Category', '<button class="btn sm" data-a="openLists" data-v="taskCats">Edit</button>') + chips('category', optListWith('taskCats', st.category), st.category) +
         '<label class="f">Priority</label>' + chips('priority', ['High', 'Medium', 'Low'], st.priority) +
         (t ? '<button class="btn danger block" data-a="delTask" data-t="' + t.id + '" style="margin-top:14px">Delete task</button>' : '') +
         '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveTask"' + (t ? ' data-t="' + t.id + '"' : '') + '>Save</button></div>';
@@ -1725,17 +1962,34 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveLines">Save</button></div>';
     }, { lines: JSON.parse(JSON.stringify(S.data.cellLines)) });
   }
-  function vesselsSheet() {
+  var LIST_META = [
+    { key: 'vessels', label: 'Plates / vessels', placeholder: 'e.g. 150 mm, 160 mm, 15 cm', help: 'Dish and flask types shown when creating or splitting flasks.' },
+    { key: 'tags', label: 'Plate tags', placeholder: 'e.g. ATF4, KRAS, Stock, Exp-ready', help: 'Reusable tags to label cell plates and group/filter them on the Cells tab.' },
+    { key: 'ratios', label: 'Split ratios', placeholder: 'e.g. 1:7, 1:16, 1:40', help: 'Use 1:N format so growth forecasts calculate post-split confluence.' },
+    { key: 'actions', label: 'Actions', placeholder: 'e.g. Transfected, Drug treated', help: 'Keep Checked and Split for automatic growth forecasting and passage tracking.' },
+    { key: 'health', label: 'Health', placeholder: 'e.g. Slow growth, Clumpy, Senescent', help: 'Health observations shown when logging a flask check.' },
+    { key: 'taskCats', label: 'Task categories', placeholder: 'e.g. Tissue culture, Imaging', help: 'Categories shown when adding or editing tasks.' }
+  ];
+  function customListsSheet(initialTab, push) {
+    var init = { tab: initialTab || 'vessels', newVal: '' };
+    LIST_META.forEach(function (m) { init[m.key] = B.optionsOf(S.data, m.key).slice(); });
     openSheet(function (st) {
-      return '<h3>Plate / vessel types</h3><div class="note">Add custom dishes or plates (e.g. 150 mm, 160 mm, 15 cm) or remove ones you don\'t use. Syncs across your devices.</div>' +
-        '<div class="inrow" style="margin-bottom:10px"><input class="in" data-bind="newVessel" value="' + esc(st.newVessel) + '" placeholder="e.g. 150 mm, 160 mm, 15 cm"><button class="btn primary" data-a="addVessel">+ Add</button></div>' +
-        '<div class="card">' + (st.vessels.length ? st.vessels.map(function (v, i) {
-          return '<div class="row"><div class="main"><div class="t">' + esc(v) + '</div></div><button class="btn sm danger" data-a="rmVessel" data-v="' + i + '">✕</button></div>';
-        }).join('') : '<div class="empty">No plate types yet. Add at least one above.</div>') + '</div>' +
-        '<button class="btn sm" data-a="resetVessels">Reset defaults</button>' +
-        '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveVessels">Save</button></div>';
-    }, { vessels: B.vesselsOf(S.data).slice(), newVessel: '' });
+      var cur = LIST_META.find(function (m) { return m.key === st.tab; }) || LIST_META[0];
+      var items = st[cur.key] || [];
+      return '<h3>Customize options &amp; tags</h3><div class="note">Add or remove options across BenchMate. All lists sync across your devices.</div>' +
+        '<div class="chips" style="margin-bottom:8px">' + LIST_META.map(function (m) {
+          return '<button class="chip sm' + (st.tab === m.key ? ' on' : '') + '" data-a="pick" data-k="tab" data-v="' + m.key + '">' + esc(m.label) + ' (' + (st[m.key] || []).length + ')</button>';
+        }).join('') + '</div>' +
+        '<div class="note">' + esc(cur.help) + '</div>' +
+        '<div class="inrow" style="margin-bottom:10px"><input class="in" data-bind="newVal" value="' + esc(st.newVal) + '" placeholder="' + esc(cur.placeholder) + '"><button class="btn primary" data-a="addOpt">+ Add</button></div>' +
+        '<div class="card">' + (items.length ? items.map(function (v, i) {
+          return '<div class="row"><div class="main"><div class="t">' + (cur.key === 'tags' ? '#' : '') + esc(v) + '</div></div><button class="btn sm danger" data-a="rmOpt" data-v="' + i + '">✕</button></div>';
+        }).join('') : '<div class="empty">No items yet.</div>') + '</div>' +
+        '<button class="btn sm" data-a="resetOpt">Reset ' + esc(cur.label.toLowerCase()) + ' to defaults</button>' +
+        '<div class="foot"><button class="btn" data-a="closeOrBack">' + (SS_STACK.length ? 'Back' : 'Cancel') + '</button><button class="btn primary" data-a="saveOpts">Save</button></div>';
+    }, init, { push: !!push });
   }
+  function vesselsSheet() { customListsSheet('vessels', false); }
   function settingsSheet() {
     var s = S.data.settings;
     openSheet(function (st) {
@@ -1838,10 +2092,10 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   function exportCsv(kind) {
     var d = S.data, rows;
     if (kind === 'culture') {
-      rows = [['date', 'time', 'flask', 'cell_line', 'passage', 'confluence', 'action', 'split_ratio', 'health', 'next_check_days', 'note']];
+      rows = [['date', 'time', 'flask', 'cell_line', 'vessel', 'tags', 'passage', 'confluence', 'action', 'split_ratio', 'health', 'next_check_days', 'note']];
       d.logs.slice().sort(function (a, b) { return a.ts < b.ts ? -1 : 1; }).forEach(function (l) {
         var f = B.byId(d, 'flasks', l.flaskId) || {};
-        rows.push([B.localDateOfTs(l.ts), new Date(l.ts).toTimeString().slice(0, 5), f.name, f.cellLine, l.passage, B.confLabel(l.confluence), l.action, l.splitRatio, l.health, l.nextCheckDays, l.note]);
+        rows.push([B.localDateOfTs(l.ts), new Date(l.ts).toTimeString().slice(0, 5), f.name, f.cellLine, f.vessel, (f.tags || []).join('; '), l.passage, B.confLabel(l.confluence), l.action, l.splitRatio, l.health, l.nextCheckDays, l.note]);
       });
     } else if (kind === 'experiments') {
       rows = [['experiment_id', 'type', 'cell_line', 'title', 'target', 'treatment', 'status', 'result', 'step', 'step_date', 'step_done', 'notes']];
@@ -1985,9 +2239,10 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   var A = {
     tab: function (el) { S.tab = el.dataset.v; closeSheet(); render(); window.scrollTo(0, 0); },
     close: closeSheet,
+    closeOrBack: popOrCloseSheet,
     pick: function (el) {
       var k = el.dataset.k, v = el.dataset.v;
-      if (v === 'true') v = true; else if (v === 'false') v = false; else if (v !== '' && !isNaN(v) && k !== 'start' && k !== 'date' && k !== 'next' && k !== 'vessel' && k !== 'brVessel') v = +v;
+      if (v === 'true') v = true; else if (v === 'false') v = false; else if (v !== '' && !isNaN(v) && ['confluence', 'branches', 'count', 'targetConfluence', 'busyThreshold'].indexOf(k) >= 0) v = +v;
       if (k === 'next' && v !== 'auto') v = +v;
       if (k === 'result' || k === 'ratio' || k === 'cellLine') { if (SS.st[k] === v) v = null; }
       SS.st[k] = v; refreshSheet();
@@ -2036,13 +2291,96 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     saveFlask: function () {
       var st = SS.st; if (!st.cellLine) { toast('Pick a cell line'); return; }
       var name = st.name || st.cellLine + '-' + st.vessel + '-' + (S.data.flasks.filter(function (f) { return f.cellLine === st.cellLine; }).length + 1);
-      var f = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: name, cellLine: st.cellLine, vessel: st.vessel, passage: st.passage, status: 'active', createdAt: new Date().toISOString() });
+      var f = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: name, cellLine: st.cellLine, vessel: st.vessel, passage: st.passage, tags: (st.tags || []).slice(), status: 'active', createdAt: new Date().toISOString() });
       save(); logFlaskSheet(f.id, { action: st.start === 'Split' ? 'Checked' : st.start, confluence: st.start === 'Thawed' ? 20 : null });
     },
     openFlask: function (el) { openFlaskSheet(el.dataset.f); },
     saveFlaskEdit: function (el) {
-      var f = Object.assign({}, B.byId(S.data, 'flasks', el.dataset.f), { name: SS.st.name, passage: SS.st.passage, status: SS.st.status, vessel: SS.st.vessel, condition: (SS.st.condition || '').trim() });
+      var f = Object.assign({}, B.byId(S.data, 'flasks', el.dataset.f), { name: SS.st.name, passage: SS.st.passage, status: SS.st.status, vessel: SS.st.vessel, condition: (SS.st.condition || '').trim(), tags: (SS.st.tags || []).slice() });
       B.upsert(S.data, 'flasks', f); save(); closeSheet(); render();
+    },
+    cellTag: function (el) { S.ui.cellTag = el.dataset.v; render(); },
+    cellGroup: function (el) { S.ui.cellGroup = el.dataset.v; render(); },
+    copyFlask: function (el) {
+      var f = B.byId(S.data, 'flasks', el.dataset.f); if (!f) return;
+      S.ui.copiedFlask = f.id; render(); toast('Copied ' + f.name + ' — tap Paste above');
+    },
+    clearCopy: function () { S.ui.copiedFlask = null; render(); },
+    pasteOne: function () {
+      var src = S.ui.copiedFlask && B.byId(S.data, 'flasks', S.ui.copiedFlask); if (!src) return;
+      var name = nextFlaskNames(src.name, src.cellLine, src.vessel, 1)[0];
+      var now = new Date().toISOString();
+      var nf = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: name, cellLine: src.cellLine, vessel: src.vessel, passage: +src.passage || 0, status: 'active', condition: src.condition || '', tags: (src.tags || []).slice(), createdAt: now });
+      var last = B.flaskLogs(S.data, src.id).slice(-1)[0];
+      if (last) B.upsert(S.data, 'logs', Object.assign({}, last, { id: B.uid('lg'), flaskId: nf.id }));
+      save(); render(); toast('Pasted ' + name);
+    },
+    pasteMulti: function () { if (S.ui.copiedFlask) pasteFlaskSheet(S.ui.copiedFlask); },
+    pasteFromFlask: function (el) { pasteFlaskSheet(el.dataset.f); },
+    doPaste: function (el) {
+      var src = B.byId(S.data, 'flasks', el.dataset.f); if (!src) return;
+      var st = SS.st, n = Math.max(1, +st.count || 1);
+      var names = nextFlaskNames(src.name, src.cellLine, st.vessel, n);
+      var last = st.copyLog ? B.flaskLogs(S.data, src.id).slice(-1)[0] : null;
+      var now = new Date().toISOString();
+      names.forEach(function (name) {
+        var nf = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: name, cellLine: src.cellLine, vessel: st.vessel, passage: +st.passage || 0, status: 'active', condition: (st.condition || '').trim(), tags: (st.tags || []).slice(), createdAt: now });
+        if (last) B.upsert(S.data, 'logs', Object.assign({}, last, { id: B.uid('lg'), flaskId: nf.id }));
+      });
+      save(); closeSheet(); render(); toast('Created ' + n + ' flask' + (n > 1 ? 's' : ''));
+    },
+    toggleTag: function (el) {
+      if (!SS) return;
+      var tg = el.dataset.v, arr = (SS.st.tags = (SS.st.tags || []).slice()), i = arr.indexOf(tg);
+      if (i >= 0) arr.splice(i, 1); else arr.push(tg);
+      refreshSheet();
+    },
+    quickAddTag: function () {
+      if (!SS) return;
+      var v = (SS.st.quickTag || '').trim().replace(/^#/, '');
+      if (!v) { toast('Type a tag name'); return; }
+      var saved = B.optionsOf(S.data, 'tags').slice();
+      if (!saved.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) {
+        saved.push(v);
+        B.updateSettings(S.data, { tags: saved });
+        save();
+      }
+      var arr = (SS.st.tags = (SS.st.tags || []).slice());
+      if (!arr.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) arr.push(v);
+      SS.st.quickTag = ''; refreshSheet();
+    },
+    batchLog: batchLogSheet,
+    toggleBatchFlask: function (el) {
+      var id = el.dataset.f, arr = SS.st.selected, i = arr.indexOf(id);
+      if (i >= 0) arr.splice(i, 1); else arr.push(id);
+      refreshSheet();
+    },
+    batchSelectAll: function (el) {
+      SS.st.selected = el.dataset.v === 'all'
+        ? S.data.flasks.filter(function (f) { return f.status === 'active'; }).map(function (f) { return f.id; })
+        : [];
+      refreshSheet();
+    },
+    saveBatchLog: function () {
+      var st = SS.st;
+      if (!st.selected.length) { toast('Pick at least one flask'); return; }
+      if (!st.confluence && ['Checked', 'Split'].indexOf(st.action) >= 0) { toast('Pick a confluence'); return; }
+      if (st.action === 'Split' && !st.ratio) { toast('Pick a split ratio'); return; }
+      var ts = B.tsFromDateTime(st.date, st.time);
+      var count = 0;
+      st.selected.forEach(function (fid) {
+        var f = B.byId(S.data, 'flasks', fid); if (!f) return;
+        var entryPassage = st.action === 'Split' ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
+        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.action === 'Split' ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+        var nf = Object.assign({}, f);
+        if (st.action === 'Split') nf.passage = (+f.passage || 0) + 1;
+        if (st.action === 'Frozen down') nf.status = 'frozen';
+        if (st.action === 'Discarded') nf.status = 'discarded';
+        if (st.action === 'Thawed') nf.status = 'active';
+        B.upsert(S.data, 'flasks', nf);
+        count++;
+      });
+      save(); closeSheet(); render(); toast('Logged ' + count + ' flask' + (count === 1 ? '' : 's'));
     },
     delLog: function (el) { if (!confirm('Delete this entry?')) return; B.remove(S.data, 'logs', el.dataset.l); save(); refreshSheet(); render(); },
     delFlask: function (el) {
@@ -2124,22 +2462,35 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       markSetting('linesReviewed'); save(); closeSheet(); render(); toast('Saved');
     },
     vesselsSheet: vesselsSheet,
-    addVessel: function () {
-      var v = (SS.st.newVessel || '').trim();
-      if (!v) { toast('Type a plate or vessel name'); return; }
-      if (SS.st.vessels.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) { toast('Already in the list'); return; }
-      SS.st.vessels.push(v); SS.st.newVessel = ''; refreshSheet();
+    openLists: function (el) { customListsSheet(el.dataset.v || 'vessels', true); },
+    addOpt: function () {
+      var k = SS.st.tab, v = (SS.st.newVal || '').trim();
+      if (k === 'tags') v = v.replace(/^#/, '');
+      if (!v) { toast('Type an option name'); return; }
+      if (k === 'ratios' && !/^1:\d+$/.test(v)) { toast('Use 1:N format, e.g. 1:16'); return; }
+      var arr = SS.st[k] || (SS.st[k] = []);
+      if (arr.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) { toast('Already in the list'); return; }
+      arr.push(v); SS.st.newVal = ''; refreshSheet();
     },
-    rmVessel: function (el) { SS.st.vessels.splice(+el.dataset.v, 1); refreshSheet(); },
-    resetVessels: function () { SS.st.vessels = B.VESSELS.slice(); refreshSheet(); toast('Restored defaults (tap Save to apply)'); },
-    saveVessels: function () {
-      var list = SS.st.vessels.map(function (v) { return String(v).trim(); }).filter(Boolean);
-      if (!list.length) { toast('Keep at least one plate type'); return; }
-      S.data.settings = Object.assign({}, S.data.settings, { vessels: list, updatedAt: new Date().toISOString() });
-      save(); closeSheet(); render(); toast('Plate types saved');
+    rmOpt: function (el) { SS.st[SS.st.tab].splice(+el.dataset.v, 1); refreshSheet(); },
+    resetOpt: function () {
+      var k = SS.st.tab;
+      SS.st[k] = (B.OPTION_DEFAULTS[k] || []).slice();
+      refreshSheet(); toast('Restored defaults (tap Save to apply)');
+    },
+    saveOpts: function () {
+      var patch = {};
+      for (var i = 0; i < LIST_META.length; i++) {
+        var k = LIST_META[i].key;
+        var list = (SS.st[k] || []).map(function (v) { return String(v).trim(); }).filter(Boolean);
+        if (k !== 'tags' && !list.length) { toast('Keep at least one item in ' + LIST_META[i].label); return; }
+        patch[k] = list;
+      }
+      B.updateSettings(S.data, patch);
+      save(); popOrCloseSheet(); render(); toast('Options saved');
     },
     settingsSheet: settingsSheet,
-    saveSettings: function () { S.data.settings = Object.assign({}, S.data.settings, SS.st, { updatedAt: new Date().toISOString() }); save(); closeSheet(); render(); },
+    saveSettings: function () { B.updateSettings(S.data, SS.st); save(); closeSheet(); render(); },
     syncSheet: syncSheet,
     saveGh: function () {
       var st = SS.st; if (!st.owner || !st.repo || !st.token) { toast('Fill in username, repo and token'); return; }
@@ -2236,8 +2587,9 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (el.dataset.aChange && CHANGE[el.dataset.aChange]) CHANGE[el.dataset.aChange](el);
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter' && ev.target && ev.target.dataset && ev.target.dataset.bind === 'newVessel') {
-      ev.preventDefault(); A.addVessel();
+    if (ev.key === 'Enter' && ev.target && ev.target.dataset) {
+      if (ev.target.dataset.bind === 'newVal') { ev.preventDefault(); A.addOpt(); }
+      if (ev.target.dataset.bind === 'quickTag') { ev.preventDefault(); A.quickAddTag(); }
     }
   });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { render(); syncNow(); } });
