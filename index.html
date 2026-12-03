@@ -376,6 +376,14 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
   function flaskLogs(d, flaskId) {
     return d.logs.filter(function (l) { return l.flaskId === flaskId; }).sort(function (a, b) { return a.ts < b.ts ? -1 : 1; });
   }
+  function logActions(l) {
+    if (!l) return [];
+    if (Array.isArray(l.actions) && l.actions.length) return l.actions;
+    return l.action ? String(l.action).split(/\s*\+\s*/).filter(Boolean) : [];
+  }
+  function hasAction(l, name) {
+    return logActions(l).indexOf(name) >= 0;
+  }
   function ratioNum(r) { var m = /1:(\d+)/.exec(r || ''); return m ? +m[1] : null; }
   // Learn doubling time per cell line from consecutive checks without a split in between.
   function learnedDoubling(d, lineName) {
@@ -384,8 +392,8 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       var L = flaskLogs(d, f.id);
       for (var i = 1; i < L.length; i++) {
         var a = L[i - 1], b = L[i];
-        if (['Split', 'Seeded for exp', 'Harvested', 'Frozen down', 'Discarded'].indexOf(a.action) >= 0) continue;
-        if (b.action === 'Thawed') continue;
+        if (logActions(a).some(function (act) { return ['Split', 'Seeded for exp', 'Harvested', 'Frozen down', 'Discarded'].indexOf(act) >= 0; })) continue;
+        if (hasAction(b, 'Thawed')) continue;
         var c1 = a.confluence, c2 = b.confluence;
         if (!c1 || !c2 || c1 < 10 || c2 > 85 || c2 <= c1) continue;
         var h = (new Date(b.ts) - new Date(a.ts)) / 3600000;
@@ -412,12 +420,12 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (!last || flask.status !== 'active') return res;
     var base = last;
     for (var bi = L.length - 1; bi >= 0; bi--) {
-      if (L[bi].confluence || L[bi].action === 'Seeded for exp' || L[bi].action === 'Thawed') { base = L[bi]; break; }
+      if (L[bi].confluence || hasAction(L[bi], 'Seeded for exp') || hasAction(L[bi], 'Thawed')) { base = L[bi]; break; }
     }
     var target = (d.settings && d.settings.targetConfluence) || 85;
     var c0 = base.confluence || 0;
-    if (base.action === 'Split') { var r = ratioNum(base.splitRatio); c0 = r ? Math.max(5, c0 / r) : 20; }
-    if (base.action === 'Seeded for exp' || base.action === 'Thawed') c0 = c0 || 20;
+    if (hasAction(base, 'Split')) { var r = ratioNum(base.splitRatio); c0 = r ? Math.max(5, c0 / r) : 20; }
+    if (hasAction(base, 'Seeded for exp') || hasAction(base, 'Thawed')) c0 = c0 || 20;
     if (!c0) return res;
     var h = Math.max(0, (now - new Date(base.ts)) / 3600000);
     var cur = Math.min(100, c0 * Math.pow(2, h / res.td.hours));
@@ -436,7 +444,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       var fri = addDays(T, dow(T) === 6 ? -1 : -2), mon = addDays(T, dow(T) === 6 ? 2 : 1);
       var at = function (iso, hour) { var x = parseDate(iso); x.setHours(hour); var hh = (x - now) / 3600000; return Math.round(cur * Math.pow(2, hh / res.td.hours)); };
       var cf = at(fri, 17), cm = at(mon, 9);
-      var lastIsFreshSplit = base.action === 'Split' && (now - new Date(base.ts)) < 2 * 3600000;
+      var lastIsFreshSplit = hasAction(base, 'Split') && (now - new Date(base.ts)) < 2 * 3600000;
       var better = lastIsFreshSplit ? suggestRatio(d, flask, base.confluence, new Date(base.ts), res.td.hours, target) : null;
       if (better && better.ratio !== base.splitRatio) {
         res.weekendTip = 'At ' + base.splitRatio + ' it hits ' + target + '% on ' + fmtDate(T) + '. Seed at ' + better.ratio + ' instead to hit it ' + fmtDate(better.date) + '.';
@@ -480,7 +488,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (later.length) {
       if (earlier.length) {
         var prev = earlier[earlier.length - 1];
-        entryPassage = prev.passage != null ? (+prev.passage + (prev.action === 'Split' ? 1 : 0)) : fallbackPassage;
+        entryPassage = prev.passage != null ? (+prev.passage + (hasAction(prev, 'Split') ? 1 : 0)) : fallbackPassage;
       } else if (later[0].passage != null) {
         entryPassage = +later[0].passage;
       }
@@ -720,7 +728,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     defaultData: defaultData, merge: merge, updateSettings: updateSettings, normalize: normalize, stableStringify: stableStringify,
     upsert: upsert, remove: remove, byId: byId, findByName: findByName,
     buildSteps: buildSteps, checkPlan: checkPlan, weekendFreeStart: weekendFreeStart, shiftSteps: shiftSteps, autoStatus: autoStatus,
-    flaskLogs: flaskLogs, forecastFlask: forecastFlask, suggestRatio: suggestRatio, ratioForecast: ratioForecast, applyBackdatedSplit: applyBackdatedSplit, cellLineOf: cellLineOf, flaskSchedules: flaskSchedules, flasksDue: flasksDue, doublingFor: doublingFor, ratioNum: ratioNum,
+    flaskLogs: flaskLogs, logActions: logActions, hasAction: hasAction, forecastFlask: forecastFlask, suggestRatio: suggestRatio, ratioForecast: ratioForecast, applyBackdatedSplit: applyBackdatedSplit, cellLineOf: cellLineOf, flaskSchedules: flaskSchedules, flasksDue: flasksDue, doublingFor: doublingFor, ratioNum: ratioNum,
     PAPER_FIELDS: PAPER_FIELDS, parsePaperCards: parsePaperCards, formatPaperCard: formatPaperCard, savePaperCard: savePaperCard, matchPaper: matchPaper, searchPapers: searchPapers, libraryMarkdown: libraryMarkdown,
     agenda: agenda, overdue: overdue, expLabel: expLabel, confLabel: confLabel, summaryMarkdown: summaryMarkdown, AGENTS_MD: AGENTS_MD
   };
@@ -806,7 +814,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         passageStart: passages.length ? Math.min.apply(null, passages) : null, passageEnd: passages.length ? Math.max.apply(null, passages) : null,
         entries: L.map(function (l) {
           return { date: B.localDateOfTs(l.ts), time: timeOf(l.ts), confluence: B.confLabel(l.confluence), action: l.action,
-            ratio: l.action === 'Split' ? (l.splitRatio || '') : '', passage: l.passage != null ? 'P' + l.passage : '', health: l.health || '', note: l.note || '' };
+            ratio: B.hasAction(l, 'Split') ? (l.splitRatio || '') : '', passage: l.passage != null ? 'P' + l.passage : '', health: l.health || '', note: l.note || '' };
         }) };
     }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
 
@@ -1280,6 +1288,29 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     }
     return out;
   }
+  function actionChipsHtml(selected) {
+    var sel = selected || [];
+    var list = B.optionsOf(S.data, 'actions').slice();
+    sel.forEach(function (a) { if (a && list.indexOf(a) < 0) list.push(a); });
+    return '<div class="chips">' + list.map(function (v) {
+      var on = sel.indexOf(v) >= 0;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-a="toggleAction" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+    }).join('') + '</div>';
+  }
+  function includedProtocol(p, excluded) {
+    var ex = excluded || {};
+    var kept = [];
+    (p.steps || []).forEach(function (s, i) { if (!ex[i]) kept.push({ origIdx: i, name: s.name, day: s.day }); });
+    if (!kept.length) return { steps: [], map: {} };
+    var minDay = kept.reduce(function (m, s) { return s.day < m ? s.day : m; }, kept[0].day);
+    var map = {};
+    var steps = kept.map(function (s, k) {
+      var d = s.day - minDay;
+      map[s.origIdx] = k;
+      return { name: s.name, day: d };
+    });
+    return { steps: steps, map: map };
+  }
   function chips(key, values, cur, labelFn, cls) {
     return '<div class="chips ' + (cls || '') + '">' + values.map(function (v) {
       var on = String(cur) === String(v);
@@ -1484,7 +1515,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (doneToday.length) {
       h += '<div class="card"><h2>Logged today</h2>' + doneToday.map(function (l) {
         var f = B.byId(d, 'flasks', l.flaskId);
-        return '<div class="row"><div class="main"><div class="t">' + esc(f ? f.name : 'Flask') + ': ' + esc(l.action) + '</div><div class="m">' + B.confLabel(l.confluence) + (l.splitRatio && l.action === 'Split' ? ' · ' + l.splitRatio : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div></div>';
+        return '<div class="row"><div class="main"><div class="t">' + esc(f ? f.name : 'Flask') + ': ' + esc(l.action) + '</div><div class="m">' + B.confLabel(l.confluence) + (l.splitRatio && B.hasAction(l, 'Split') ? ' · ' + l.splitRatio : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div></div>';
       }).join('') + '</div>';
     }
     return h;
@@ -1546,7 +1577,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     return '<div class="' + cardCls + '"><div class="row tap" data-a="openFlask" data-f="' + f.id + '" style="border:0;padding:0"><div class="main"><div class="t" style="font-size:17px">' + esc(f.name) + '</div>' +
       '<div class="pills">' + pills + '</div></div>' + spark(d, f) + '<span class="chev">›</span></div>' +
       '<div class="m" style="margin-top:8px;color:var(--muted);font-size:14px">' +
-      (L ? 'Last: <b>' + B.confLabel(L.confluence) + '</b> ' + esc(L.action.toLowerCase()) + (L.action === 'Split' && L.splitRatio ? ' ' + L.splitRatio : '') + ', ' + ago(L.ts) : '<b>No checks logged yet</b>') +
+      (L ? 'Last: <b>' + B.confLabel(L.confluence) + '</b> ' + esc(L.action.toLowerCase()) + (B.hasAction(L, 'Split') && L.splitRatio ? ' ' + L.splitRatio : '') + ', ' + ago(L.ts) : '<b>No checks logged yet</b>') +
       (fc.current != null ? '<br>Now ~<b>' + fc.current + '%</b>' + (fc.targetDate > B.todayISO() ? ' · ' + S.data.settings.targetConfluence + '% ' + B.fmtDate(fc.targetDate, { rel: true }) : '') + ' · doubling ' + fc.td.hours.toFixed(0) + ' h' + (fc.td.source !== 'default' ? ' (learned)' : '') : '') + '</div>' +
       (cl && cl.careNote ? '<div class="note" style="margin-top:6px">📌 ' + esc(cl.careNote) + '</div>' : '') +
       schedHtml +
@@ -1701,16 +1732,21 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     var now = new Date().toISOString();
     var today = B.todayISO(), yest = B.addDays(today, -1);
     var openMore = !!(preset && preset.date && preset.date !== today);
+    var initActions = (preset && Array.isArray(preset.actions) && preset.actions.length)
+      ? preset.actions.slice()
+      : (preset && preset.action ? [preset.action] : ['Checked']);
     openSheet(function (st) {
       var ts = B.tsFromDateTime(st.date, st.time);
-      var tmp = { id: 'tmp', flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.ratio, nextCheckDays: st.next === 'auto' ? null : +st.next };
+      var acts = st.actions || ['Checked'];
+      var hasSplit = acts.indexOf('Split') >= 0;
+      var tmp = { id: 'tmp', flaskId: fid, ts: ts, confluence: st.confluence, action: acts.join(' + '), actions: acts, splitRatio: st.ratio, nextCheckDays: st.next === 'auto' ? null : +st.next };
       var fc = st.confluence ? B.forecastFlask(Object.assign({}, S.data, { logs: S.data.logs.concat([tmp]) }), f) : null;
       var cl = B.cellLineOf(S.data, f.cellLine);
       var h = '<h3>' + esc(f.name) + '</h3><div class="note">' + esc(f.cellLine) + ' · P' + (f.passage || '?') + ' · ' + esc(f.vessel || '') + (last ? ' · last ' + B.confLabel(last.confluence) + ' ' + ago(last.ts) : '') + '</div>';
       if (cl && cl.careNote) h += '<div class="note" style="color:var(--ink)">📌 ' + esc(cl.careNote) + '</div>';
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
-      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
-      if (st.action === 'Split') {
+      h += flabel('Action (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + actionChipsHtml(acts);
+      if (hasSplit) {
         h += flabel('Split ratio · passage becomes P' + ((+f.passage || 0) + 1), '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
         h += '<label class="f">Also seed separate flasks? (e.g. DMSO vs drug)</label>' + chips('branches', [0, 1, 2, 3, 4], st.branches, function (v) { return v ? '+' + v : 'No'; });
         if (st.branches) {
@@ -1720,7 +1756,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
           h += '<div class="note">Each new flask gets its own history and forecast, starting at ' + (st.ratio || 'the chosen ratio') + ' from this split.</div>';
         }
       }
-      if (fc && fc.targetDate && ['Frozen down', 'Discarded', 'Harvested'].indexOf(st.action) < 0) {
+      var isTerm = acts.some(function (a) { return ['Frozen down', 'Discarded', 'Harvested'].indexOf(a) >= 0; });
+      if (fc && fc.targetDate && !isTerm) {
         h += '<div class="note">Forecast: ~' + S.data.settings.targetConfluence + '% on <b>' + B.fmtDate(fc.targetDate, { rel: true }) + '</b>' + (B.isWeekend(fc.targetDate) ? ' <span class="pill red">weekend</span>' : '') + ' (doubling ' + fc.td.hours.toFixed(0) + ' h)</div>';
         if (fc.weekendTip) h += '<div class="tip">' + esc(fc.weekendTip) + (fc.ratioTip ? ' <button class="btn sm" data-a="pick" data-k="ratio" data-v="' + fc.ratioTip.ratio + '">Use ' + fc.ratioTip.ratio + '</button>' : '') + '</div>';
       }
@@ -1740,27 +1777,30 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveLog" data-f="' + fid + '">Save</button></div>';
       return h;
-    }, Object.assign({ date: today, time: B.localTimeOfTs(now), showMore: openMore, confluence: null, action: 'Checked', ratio: null, health: 'Healthy', next: 'auto', note: '', tags: (f.tags || []).slice(), quickTag: '', branches: 0, keepParent: true, brVessel: null }, preset || {}));
+    }, Object.assign({ date: today, time: B.localTimeOfTs(now), showMore: openMore, confluence: null, actions: initActions, ratio: null, health: 'Healthy', next: 'auto', note: '', tags: (f.tags || []).slice(), quickTag: '', branches: 0, keepParent: true, brVessel: null }, preset || {}, { actions: initActions }));
   }
   function saveLog(fid) {
     var st = SS.st, f = B.byId(S.data, 'flasks', fid);
-    if (!st.confluence && ['Checked', 'Split'].indexOf(st.action) >= 0) { toast('Pick a confluence'); return; }
-    if (st.action === 'Split' && !st.ratio) { toast('Pick a split ratio'); return; }
+    var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+    var hasSplit = acts.indexOf('Split') >= 0;
+    if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
+    if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
     var ts = B.tsFromDateTime(st.date, st.time);
-    var entryPassage = st.action === 'Split' ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
-    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.action === 'Split' ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+    var entryPassage = hasSplit ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
+    var actLabel = acts.join(' + ');
+    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
     var nf = Object.assign({}, f, { tags: (st.tags || []).slice() });
-    if (st.action === 'Split') nf.passage = (+f.passage || 0) + 1;
-    if (st.action === 'Frozen down') nf.status = 'frozen';
-    if (st.action === 'Discarded') nf.status = 'discarded';
-    if (st.action === 'Thawed') nf.status = 'active';
+    if (hasSplit) nf.passage = (+f.passage || 0) + 1;
+    if (acts.indexOf('Frozen down') >= 0) nf.status = 'frozen';
+    if (acts.indexOf('Discarded') >= 0) nf.status = 'discarded';
+    if (acts.indexOf('Thawed') >= 0) nf.status = 'active';
     var made = [];
-    if (st.action === 'Split' && st.branches) {
+    if (hasSplit && st.branches) {
       for (var i = 0; i < st.branches; i++) {
         var label = (st['br' + i] || '').trim() || String.fromCharCode(66 + i);
         var nb = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: f.name + '-' + label.replace(/\s+/g, ''), cellLine: f.cellLine, vessel: st.brVessel || f.vessel,
           passage: nf.passage, status: 'active', condition: label, tags: (st.tags || []).slice(), parentId: f.id, createdAt: ts });
-        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: nb.id, ts: ts, confluence: st.confluence, action: 'Split', splitRatio: st.ratio,
+        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: nb.id, ts: ts, confluence: st.confluence, action: 'Split', actions: ['Split'], splitRatio: st.ratio,
           health: st.health, note: 'Branched from ' + f.name, nextCheckDays: null, passage: f.passage });
         made.push(nb.name);
       }
@@ -1773,7 +1813,11 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     var l = B.byId(S.data, 'logs', lid), f = B.byId(S.data, 'flasks', fid || (l && l.flaskId));
     if (!l || !f) return;
     var today = B.todayISO(), yest = B.addDays(today, -1);
+    var initActions = B.logActions(l);
+    if (!initActions.length) initActions = ['Checked'];
     openSheet(function (st) {
+      var acts = st.actions || ['Checked'];
+      var hasSplit = acts.indexOf('Split') >= 0;
       var h = '<h3>Edit history entry</h3><div class="note">' + esc(f.name) + ' · ' + esc(f.cellLine) + ' · ' + esc(f.vessel || '') + '</div>';
       h += '<label class="f">Date &amp; time</label><div class="chips">' +
         '<button class="chip' + (st.date === today ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + today + '">Today</button>' +
@@ -1781,8 +1825,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
         '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
-      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
-      if (st.action === 'Split') h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
+      h += flabel('Action (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + actionChipsHtml(acts);
+      if (hasSplit) h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
       h += '<label class="f">Passage at check</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div>';
       h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
@@ -1794,7 +1838,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       date: B.localDateOfTs(l.ts),
       time: B.localTimeOfTs(l.ts),
       confluence: l.confluence != null ? l.confluence : null,
-      action: l.action || 'Checked',
+      actions: initActions,
       ratio: l.splitRatio || null,
       passage: l.passage != null ? +l.passage : (+f.passage || 0),
       health: l.health || 'Healthy',
@@ -1816,6 +1860,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     var now = new Date().toISOString(), today = B.todayISO(), yest = B.addDays(today, -1);
     openSheet(function (st) {
       var n = st.selected.length;
+      var acts = st.actions || ['Checked'];
+      var hasSplit = acts.indexOf('Split') >= 0;
       var h = '<h3>Batch log flasks</h3><div class="note">Log the same check or split across multiple plates in one tap.</div>';
       h += flabel('Flasks (' + n + '/' + active.length + ')', '<div class="btns"><button class="btn sm" data-a="batchSelectAll" data-v="all">All</button><button class="btn sm" data-a="batchSelectAll" data-v="none">None</button></div>');
       h += '<div class="chips">' + active.map(function (f) {
@@ -1828,14 +1874,14 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
         '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
-      h += flabel('Action', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + chips('action', optListWith('actions', st.action), st.action);
-      if (st.action === 'Split') h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
+      h += flabel('Action (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + actionChipsHtml(acts);
+      if (hasSplit) h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
       h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
       h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveBatchLog">Log ' + n + ' flask' + (n === 1 ? '' : 's') + '</button></div>';
       return h;
-    }, { selected: pre, date: today, time: B.localTimeOfTs(now), confluence: null, action: 'Checked', ratio: null, health: 'Healthy', next: 'auto', note: '' });
+    }, { selected: pre, date: today, time: B.localTimeOfTs(now), confluence: null, actions: ['Checked'], ratio: null, health: 'Healthy', next: 'auto', note: '' });
   }
   function pasteFlaskSheet(fid) {
     var src = B.byId(S.data, 'flasks', fid); if (!src) return;
@@ -1888,7 +1934,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         flabel('Vessel', '<button class="btn sm" data-a="openLists" data-v="vessels">Edit types</button>') + chips('vessel', optListWith('vessels', st.vessel), st.vessel) +
         tagPickerHtml(st.tags, st.quickTag, 'Tags') +
         flabel('History (' + L.length + ')', '<button class="btn sm" data-a="logPastFlask" data-f="' + fid + '">+ Add past entry</button>') + '<div class="card">' + (L.length ? L.map(function (l) {
-          return '<div class="row"><div class="main"><div class="t">' + B.confLabel(l.confluence) + ' · ' + esc(l.action) + (l.action === 'Split' && l.splitRatio ? ' ' + l.splitRatio : '') + (l.passage != null ? ' · P' + l.passage : '') + '</div><div class="m">' + B.fmtDate(B.localDateOfTs(l.ts)) + ' ' + new Date(l.ts).toTimeString().slice(0, 5) + (l.health && l.health !== 'Healthy' ? ' · ' + esc(l.health) : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><div class="btns"><button class="btn sm" data-a="editLog" data-l="' + l.id + '" data-f="' + fid + '">Edit</button><button class="btn sm danger" data-a="delLog" data-l="' + l.id + '">✕</button></div></div>';
+          return '<div class="row"><div class="main"><div class="t">' + B.confLabel(l.confluence) + ' · ' + esc(l.action) + (B.hasAction(l, 'Split') && l.splitRatio ? ' ' + l.splitRatio : '') + (l.passage != null ? ' · P' + l.passage : '') + '</div><div class="m">' + B.fmtDate(B.localDateOfTs(l.ts)) + ' ' + new Date(l.ts).toTimeString().slice(0, 5) + (l.health && l.health !== 'Healthy' ? ' · ' + esc(l.health) : '') + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><div class="btns"><button class="btn sm" data-a="editLog" data-l="' + l.id + '" data-f="' + fid + '">Edit</button><button class="btn sm danger" data-a="delLog" data-l="' + l.id + '">✕</button></div></div>';
         }).join('') : '<div class="empty">No entries</div>') + '</div>' +
         '<button class="btn block" style="margin-bottom:8px" data-a="pasteFromFlask" data-f="' + fid + '">Duplicate / paste copies…</button>' +
         '<button class="btn danger block" data-a="delFlask" data-f="' + fid + '">Delete flask and its history</button>' +
@@ -1911,26 +1957,36 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         return '<button class="chip' + (st.start === x[1] ? ' on' : '') + '" data-a="pick" data-k="start" data-v="' + x[1] + '">' + x[0] + '</button>';
       }).join('') + '<input type="date" class="in" style="width:auto;flex:1" data-bind="start" data-refresh="1" value="' + st.start + '"></div>';
       if (p) {
-        var steps = B.buildSteps(p, st.start), chk = B.checkPlan(S.data, steps);
+        var inc = includedProtocol(p, st.excluded);
+        var steps = B.buildSteps(inc, st.start), chk = B.checkPlan(S.data, steps);
         var nWe = chk.filter(function (c) { return c.weekend; }).length, nBusy = chk.filter(function (c) { return c.busy && !c.weekend; }).length;
-        h += '<label class="f">Timeline</label><div class="tl">' + chk.map(function (c) {
-          return '<div class="it' + (c.weekend ? ' we' : c.busy ? ' busy' : '') + '"><div class="d">' + B.fmtDate(c.step.date) + '</div><div class="s">' + esc(c.step.name) +
+        h += flabel('Timeline (' + inc.steps.length + '/' + p.steps.length + ' steps)', '<div class="btns"><button class="btn sm" data-a="planStepsAll" data-v="all">All</button><button class="btn sm" data-a="planStepsAll" data-v="none">None</button></div>');
+        h += '<div class="tl">' + p.steps.map(function (ps, i) {
+          var isEx = !!(st.excluded && st.excluded[i]);
+          if (isEx) {
+            return '<div class="it" style="opacity:.48"><button class="check" data-a="togglePlanStep" data-v="' + i + '" aria-label="include"></button><div class="d" style="color:var(--muted)">Skipped</div><div class="s" style="text-decoration:line-through">' + esc(ps.name) + '</div></div>';
+          }
+          var c = chk[inc.map[i]];
+          return '<div class="it' + (c.weekend ? ' we' : c.busy ? ' busy' : '') + '"><button class="check on" data-a="togglePlanStep" data-v="' + i + '" aria-label="exclude"></button><div class="d">' + B.fmtDate(c.step.date) + '</div><div class="s">' + esc(c.step.name) +
             (c.others.length ? '<div class="note" style="margin:2px 0 0">also: ' + c.others.map(function (o) { return esc(o.exp.type + ' ' + o.step.name); }).join(', ') + '</div>' : '') + '</div>' +
             (c.weekend ? '<span class="w" style="color:var(--red)">weekend</span>' : c.busy ? '<span class="w" style="color:var(--orange)">busy</span>' : '') + '</div>';
         }).join('') + '</div>';
-        if (nWe || nBusy) h += '<div class="tip">' + (nWe ? nWe + ' step' + (nWe > 1 ? 's land' : ' lands') + ' on a weekend. ' : '') + (nBusy ? nBusy + ' busy day' + (nBusy > 1 ? 's' : '') + '. ' : '') + '<button class="btn sm" data-a="fixWeekend" style="margin-left:4px">Find a clean start</button></div>';
+        if (!inc.steps.length) h += '<div class="tip">Select at least one step to include.</div>';
+        else if (nWe || nBusy) h += '<div class="tip">' + (nWe ? nWe + ' step' + (nWe > 1 ? 's land' : ' lands') + ' on a weekend. ' : '') + (nBusy ? nBusy + ' busy day' + (nBusy > 1 ? 's' : '') + '. ' : '') + '<button class="btn sm" data-a="fixWeekend" style="margin-left:4px">Find a clean start</button></div>';
         else h += '<div class="note" style="color:var(--green);font-weight:600">No weekend work, no clashes.</div>';
       }
       h += '<label class="f">Title / question (optional)</label><input class="in" data-bind="title" value="' + esc(st.title) + '" placeholder="e.g. ATF4 after eIF2B knockdown">';
       h += '<div class="grid2"><div><label class="f">Target / antibody</label><input class="in" data-bind="target" value="' + esc(st.target) + '" placeholder="ATF4, p-eIF2α"></div><div><label class="f">Treatment</label><input class="in" data-bind="treatment" value="' + esc(st.treatment) + '" placeholder="drug, dose, time"></div></div>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="createExp"' + (p ? '' : ' disabled style="opacity:.5"') + '>Add to plan</button></div>';
       return h;
-    }, Object.assign({ protocolId: null, cellLine: null, start: tm, title: '', target: '', treatment: '' }, preset || {}));
+    }, Object.assign({ protocolId: null, cellLine: null, start: tm, title: '', target: '', treatment: '', excluded: {} }, preset || {}));
   }
   function createExp() {
     var st = SS.st, p = B.byId(S.data, 'protocols', st.protocolId); if (!p) return;
-    var e = { id: B.uid('ex'), type: p.name, protocolId: p.id, color: p.color, title: st.title, cellLine: st.cellLine, target: st.target, treatment: st.treatment, status: 'Planned', result: null, notes: '', steps: B.buildSteps(p, st.start), createdAt: new Date().toISOString() };
-    B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast(p.name + ' planned');
+    var inc = includedProtocol(p, st.excluded);
+    if (!inc.steps.length) { toast('Include at least one step'); return; }
+    var e = { id: B.uid('ex'), type: p.name, protocolId: p.id, color: p.color, title: st.title, cellLine: st.cellLine, target: st.target, treatment: st.treatment, status: 'Planned', result: null, notes: '', steps: B.buildSteps(inc, st.start), createdAt: new Date().toISOString() };
+    B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast(p.name + ' planned (' + inc.steps.length + ' step' + (inc.steps.length === 1 ? '' : 's') + ')');
   }
   function expSheet(eid) {
     var e = B.byId(S.data, 'experiments', eid); if (!e) return;
@@ -2380,6 +2436,18 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         var cl = v ? B.cellLineOf(S.data, v) : null;
         SS.st.tags = (cl && Array.isArray(cl.defaultTags)) ? cl.defaultTags.slice() : [];
       }
+      if (k === 'protocolId') SS.st.excluded = {};
+      refreshSheet();
+    },
+    toggleAction: function (el) {
+      if (!SS) return;
+      var v = el.dataset.v, arr = (SS.st.actions = (SS.st.actions || ['Checked']).slice()), i = arr.indexOf(v);
+      if (i >= 0) {
+        if (arr.length === 1) { toast('Keep at least one action'); return; }
+        arr.splice(i, 1);
+      } else {
+        arr.push(v);
+      }
       refreshSheet();
     },
     mic: function (el) { startMic(el, el.dataset.k); },
@@ -2402,13 +2470,16 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     saveLogEdit: function (el) {
       var st = SS.st, l = B.byId(S.data, 'logs', el.dataset.l);
       if (!l) return;
-      if (!st.confluence && ['Checked', 'Split'].indexOf(st.action) >= 0) { toast('Pick a confluence'); return; }
-      if (st.action === 'Split' && !st.ratio) { toast('Pick a split ratio'); return; }
+      var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+      var hasSplit = acts.indexOf('Split') >= 0;
+      if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
+      if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
       var updated = Object.assign({}, l, {
         ts: B.tsFromDateTime(st.date, st.time),
         confluence: st.confluence,
-        action: st.action,
-        splitRatio: st.action === 'Split' ? st.ratio : null,
+        action: acts.join(' + '),
+        actions: acts,
+        splitRatio: hasSplit ? st.ratio : null,
         passage: st.passage,
         health: st.health,
         nextCheckDays: st.next === 'auto' ? null : +st.next,
@@ -2505,19 +2576,22 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     saveBatchLog: function () {
       var st = SS.st;
       if (!st.selected.length) { toast('Pick at least one flask'); return; }
-      if (!st.confluence && ['Checked', 'Split'].indexOf(st.action) >= 0) { toast('Pick a confluence'); return; }
-      if (st.action === 'Split' && !st.ratio) { toast('Pick a split ratio'); return; }
+      var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+      var hasSplit = acts.indexOf('Split') >= 0;
+      if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
+      if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
       var ts = B.tsFromDateTime(st.date, st.time);
+      var actLabel = acts.join(' + ');
       var count = 0;
       st.selected.forEach(function (fid) {
         var f = B.byId(S.data, 'flasks', fid); if (!f) return;
-        var entryPassage = st.action === 'Split' ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
-        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: st.action, splitRatio: st.action === 'Split' ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+        var entryPassage = hasSplit ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
+        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
         var nf = Object.assign({}, f);
-        if (st.action === 'Split') nf.passage = (+f.passage || 0) + 1;
-        if (st.action === 'Frozen down') nf.status = 'frozen';
-        if (st.action === 'Discarded') nf.status = 'discarded';
-        if (st.action === 'Thawed') nf.status = 'active';
+        if (hasSplit) nf.passage = (+f.passage || 0) + 1;
+        if (acts.indexOf('Frozen down') >= 0) nf.status = 'frozen';
+        if (acts.indexOf('Discarded') >= 0) nf.status = 'discarded';
+        if (acts.indexOf('Thawed') >= 0) nf.status = 'active';
         B.upsert(S.data, 'flasks', nf);
         count++;
       });
@@ -2531,9 +2605,23 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     },
     toggleInactive: function () { S.ui.showInactive = !S.ui.showInactive; render(); },
     newExp: function () { newExpSheet(); },
+    togglePlanStep: function (el) {
+      var i = +el.dataset.v, ex = (SS.st.excluded = Object.assign({}, SS.st.excluded || {}));
+      if (ex[i]) delete ex[i]; else ex[i] = 1;
+      refreshSheet();
+    },
+    planStepsAll: function (el) {
+      var p = B.byId(S.data, 'protocols', SS.st.protocolId); if (!p) return;
+      var ex = {};
+      if (el.dataset.v === 'none') p.steps.forEach(function (s, i) { ex[i] = 1; });
+      SS.st.excluded = ex;
+      refreshSheet();
+    },
     fixWeekend: function () {
-      var p = B.byId(S.data, 'protocols', SS.st.protocolId);
-      var s = B.weekendFreeStart(S.data, p, SS.st.start < B.todayISO() ? B.todayISO() : SS.st.start, 21);
+      var p = B.byId(S.data, 'protocols', SS.st.protocolId); if (!p) return;
+      var inc = includedProtocol(p, SS.st.excluded);
+      if (!inc.steps.length) { toast('Include at least one step'); return; }
+      var s = B.weekendFreeStart(S.data, inc, SS.st.start < B.todayISO() ? B.todayISO() : SS.st.start, 21);
       if (s) { SS.st.start = s; refreshSheet(); toast('Moved start to ' + B.fmtDate(s)); } else toast('No clean start in the next 3 weeks');
     },
     createExp: createExp,

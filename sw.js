@@ -1,5 +1,5 @@
 /* BenchMate service worker: makes the app open offline. Data lives in localStorage + your GitHub repo. */
-var CACHE = 'benchmate-5fbd215897';
+var CACHE = 'benchmate-d1b9b4ee41';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './calculators.html'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
