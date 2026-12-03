@@ -550,7 +550,13 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (Array.isArray(e.cellLines) && e.cellLines.length) return e.cellLines;
     return e.cellLine ? String(e.cellLine).split(/\s*,\s*/).filter(Boolean) : [];
   }
-  function formatSeeding(s) {
+  function formatSeeding(s, rows) {
+    if (Array.isArray(rows) && rows.length) {
+      return rows.filter(function (r) { return r && (r.cellLine || r.cells || r.vessel || r.media || r.volume || r.replicates); }).map(function (r) {
+        var head = r.cellLine ? r.cellLine + ': ' : '';
+        return head + [r.cells, r.vessel, r.media, r.volume, r.replicates].map(function (x) { return (x || '').trim(); }).filter(Boolean).join(', ');
+      }).join('; ');
+    }
     if (!s) return '';
     return [s.cells, s.vessel, s.volume, s.replicates].map(function (x) { return (x || '').trim(); }).filter(Boolean).join(' · ');
   }
@@ -616,7 +622,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (!recent.length) L.push('- none');
     recent.sort(function (a, b) { return (a.steps[0] || {}).date < (b.steps[0] || {}).date ? -1 : 1; }).forEach(function (e) {
       var done = e.steps.filter(function (s) { return s.done; }).length;
-      var seed = formatSeeding(e.seeding);
+      var seed = formatSeeding(e.seeding, e.seedingRows);
       var dr = formatDrugsSummary(e.drugs) || e.treatment;
       var tg = formatTargetsSummary(e.targets) || e.target;
       L.push('- ' + expLabel(e) + ' | ' + e.status + (e.result ? ' / ' + e.result : '') + ' | ' + done + '/' + e.steps.length + ' steps | start ' + ((e.steps[0] || {}).date || '?') +
@@ -830,12 +836,13 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     r.experiments = exps.map(function (e) {
       var dates = e.steps.map(function (s) { return s.date; }).sort();
       var clText = B.expCellLines(e).join(', ');
+      var seedingRows = (e.seedingRows || []).filter(function (x) { return x && (x.cellLine || x.cells || x.vessel || x.media || x.volume || x.replicates); });
       var drugs = (e.drugs || []).filter(function (x) { return x && (x.name || x.conc || x.duration || x.dmso); });
       var targets = (e.targets || []).filter(function (x) { return x && (x.target || x.antibody || x.dilution || x.species); });
       return { id: e.id, label: B.expLabel(e), type: e.type, cellLine: clText, title: e.title,
         target: e.target || B.formatTargetsSummary(targets),
         treatment: e.treatment || B.formatDrugsSummary(drugs),
-        seeding: B.formatSeeding(e.seeding), controls: e.controls || '', proteinLoad: e.proteinLoad || '',
+        seeding: seedingRows.length ? '' : B.formatSeeding(e.seeding), seedingRows: seedingRows, controls: e.controls || '', proteinLoad: e.proteinLoad || '',
         drugs: drugs, targets: targets,
         status: e.status, result: e.result, start: dates[0], end: dates[dates.length - 1], notes: e.notes || '',
         steps: e.steps.map(function (s) { return { date: s.date, name: s.name, done: !!s.done, state: s.done ? 'Done' : (s.date < today ? 'Not marked done' : 'Planned') }; }) };
@@ -984,6 +991,10 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
           L.push('### ' + n + '.' + (i + 1) + ' ' + e.label, '');
           expFields(e).forEach(function (f) { L.push('- **' + f[0] + ':** ' + f[1]); });
           L.push('');
+          if (e.seedingRows && e.seedingRows.length) {
+            L.push('**Seeding / plate setup**', '');
+            table(['Cell line', 'Cells seeded', 'Plate / dish', 'Media', 'Volume', 'Replicates'], e.seedingRows.map(function (sr) { return [sr.cellLine || '', sr.cells || '', sr.vessel || '', sr.media || '', sr.volume || '', sr.replicates || '']; }));
+          }
           if (e.drugs && e.drugs.length) {
             L.push('**Treatments / drugs**', '');
             table(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }));
@@ -1072,6 +1083,9 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         r.experiments.forEach(function (e, i) {
           o.push('<div class="r-exp"><h3>' + n + '.' + (i + 1) + ' ' + h(e.label) + ' ' + st(e.result || e.status) + '</h3><ul class="r-fields">' +
             expFields(e).map(function (f) { return '<li><b>' + h(f[0]) + '</b>' + h(f[1]) + '</li>'; }).join('') + '</ul>');
+          if (e.seedingRows && e.seedingRows.length) {
+            table(['Cell line', 'Cells seeded', 'Plate / dish', 'Media', 'Volume', 'Replicates'], e.seedingRows.map(function (sr) { return [sr.cellLine || '', sr.cells || '', sr.vessel || '', sr.media || '', sr.volume || '', sr.replicates || '']; }));
+          }
           if (e.drugs && e.drugs.length) {
             table(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }));
           }
@@ -1189,6 +1203,10 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         r.experiments.forEach(function (e, i) {
           o.push(para([run(n + '.' + (i + 1) + ' ' + e.label + '  '), run(e.result || e.status, { color: STATE_COLOR[e.result || e.status] || '6B7280' })], 'Heading2'));
           o.push(dtable(null, expFields(e), [2.2, 7.8], { kv: true, keep: true }));
+          if (e.seedingRows && e.seedingRows.length) {
+            o.push(para(run('Seeding / plate setup', { b: true }), null, { keepNext: true, after: 20 }));
+            o.push(dtable(['Cell line', 'Cells seeded', 'Plate / dish', 'Media', 'Volume', 'Replicates'], e.seedingRows.map(function (sr) { return [sr.cellLine || '', sr.cells || '', sr.vessel || '', sr.media || '', sr.volume || '', sr.replicates || '']; }), [1.8, 1.6, 1.4, 2.6, 1.2, 1.2], { keep: 'short' }));
+          }
           if (e.drugs && e.drugs.length) {
             o.push(para(run('Treatments / drugs', { b: true }), null, { keepNext: true, after: 20 }));
             o.push(dtable(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }), [2.8, 2.0, 2.8, 2.2], { keep: 'short' }));
@@ -1386,12 +1404,32 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     }).join('') + '</div>';
   }
   function expConditionsHtml(st) {
-    var drugs = st.drugs || [], targets = st.targets || [], sd = st.seeding || {};
+    var drugs = st.drugs || [], targets = st.targets || [], srows = st.seedingRows || [];
+    var allLines = S.data.cellLines.map(function (c) { return c.name; });
+    (st.cellLines || []).forEach(function (c) { if (c && allLines.indexOf(c) < 0) allLines.push(c); });
+    var vessels = B.vesselsOf(S.data);
+    var missingSel = (st.cellLines || []).filter(function (ln) { return !srows.some(function (r) { return r.cellLine === ln; }); });
     var h = '';
-    h += flabel('Seeding / plate setup (optional)', '');
-    h += '<div class="card" style="padding:10px">' +
-      '<div class="grid2"><input class="in" data-seed="cells" value="' + esc(sd.cells || '') + '" placeholder="Cells seeded, e.g. 2e5 / well"><input class="in" data-seed="vessel" value="' + esc(sd.vessel || '') + '" placeholder="Plate / dish, e.g. 6-well"></div>' +
-      '<div class="grid2" style="margin-top:6px"><input class="in" data-seed="volume" value="' + esc(sd.volume || '') + '" placeholder="Media vol., e.g. 2 mL"><input class="in" data-seed="replicates" value="' + esc(sd.replicates || '') + '" placeholder="Replicates, e.g. n=3"></div></div>';
+    h += flabel('Seeding / plate setup (' + srows.length + ')', '<div class="btns">' +
+      (missingSel.length ? '<button class="btn sm" data-a="seedFromLines">+ From selected (' + missingSel.length + ')</button>' : '') +
+      '<button class="btn sm" data-a="addSeeding">+ Add line</button></div>');
+    if (srows.length) {
+      h += srows.map(function (sr, i) {
+        var lineOpts = '<option value="">Cell line…</option>' + allLines.map(function (ln) {
+          return '<option value="' + esc(ln) + '"' + (sr.cellLine === ln ? ' selected' : '') + '>' + esc(ln) + '</option>';
+        }).join('') + (sr.cellLine && allLines.indexOf(sr.cellLine) < 0 ? '<option value="' + esc(sr.cellLine) + '" selected>' + esc(sr.cellLine) + '</option>' : '');
+        var vList = vessels.slice(); if (sr.vessel && vList.indexOf(sr.vessel) < 0) vList.push(sr.vessel);
+        var vesOpts = '<option value="">Plate / dish…</option>' + vList.map(function (v) {
+          return '<option value="' + esc(v) + '"' + (sr.vessel === v ? ' selected' : '') + '>' + esc(v) + '</option>';
+        }).join('');
+        return '<div class="card" style="padding:10px;margin-bottom:8px">' +
+          '<div class="inrow"><select class="in" style="flex:1" data-a-change="seedLine" data-v="' + i + '">' + lineOpts + '</select><input class="in" style="flex:1" data-srow="' + i + '" data-sfield="cells" value="' + esc(sr.cells || '') + '" placeholder="Cells, e.g. 250K"><button class="btn sm danger" data-a="rmSeeding" data-v="' + i + '">✕</button></div>' +
+          '<div class="inrow" style="margin-top:6px"><select class="in" style="flex:1" data-a-change="seedVessel" data-v="' + i + '">' + vesOpts + '</select><input class="in" style="width:92px;flex:none" data-srow="' + i + '" data-sfield="volume" value="' + esc(sr.volume || '') + '" placeholder="Vol. (2 mL)"><input class="in" style="width:84px;flex:none" data-srow="' + i + '" data-sfield="replicates" value="' + esc(sr.replicates || '') + '" placeholder="n=3"></div>' +
+          '<input class="in" style="margin-top:6px;font-size:14px" data-srow="' + i + '" data-sfield="media" value="' + esc(sr.media || '') + '" placeholder="Media (auto-filled from Cell lines setting)"></div>';
+      }).join('');
+    } else {
+      h += '<div class="note" style="margin:2px 0 6px">Tap + From selected or + Add line to record seeding density per cell line (media auto-fills from your Cell lines settings).</div>';
+    }
     h += flabel('Treatments / drugs (' + drugs.length + ')', '<button class="btn sm" data-a="addDrug">+ Add drug</button>');
     if (drugs.length) {
       h += drugs.map(function (dr, i) {
@@ -1426,10 +1464,10 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       return { target: (t.target || '').trim(), antibody: (t.antibody || '').trim(), dilution: (t.dilution || '').trim(), species: (t.species || '').trim() };
     }).filter(function (t) { return t.target || t.antibody || t.dilution || t.species; });
   }
-  function cleanSeeding(s) {
-    if (!s) return null;
-    var o = { cells: (s.cells || '').trim(), vessel: (s.vessel || '').trim(), volume: (s.volume || '').trim(), replicates: (s.replicates || '').trim() };
-    return (o.cells || o.vessel || o.volume || o.replicates) ? o : null;
+  function cleanSeedingRows(rows) {
+    return (rows || []).map(function (r) {
+      return { cellLine: (r.cellLine || '').trim(), cells: (r.cells || '').trim(), vessel: (r.vessel || '').trim(), media: (r.media || '').trim(), volume: (r.volume || '').trim(), replicates: (r.replicates || '').trim() };
+    }).filter(function (r) { return r.cellLine || r.cells || r.vessel || r.media || r.volume || r.replicates; });
   }
   function includedProtocol(p, excluded) {
     var ex = excluded || {};
@@ -2104,6 +2142,16 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       return h;
     }, {}, { push: true });
   }
+  function buildPlannedSteps(p, st) {
+    var inc = includedProtocol(p, st.excluded);
+    var ov = st.stepDates || {};
+    var steps = inc.steps.map(function (s, k) {
+      var origIdx = Object.keys(inc.map).find(function (oi) { return inc.map[oi] === k; });
+      var date = (origIdx != null && ov[origIdx]) ? ov[origIdx] : B.addDays(st.start, s.day);
+      return { id: B.uid('st'), name: s.name, date: date, done: false, _origIdx: +origIdx };
+    });
+    return { inc: inc, steps: steps };
+  }
   function newExpSheet(preset) {
     var tm = B.addDays(B.todayISO(), 1);
     var nextMon = B.todayISO(); do { nextMon = B.addDays(nextMon, 1); } while (B.dow(nextMon) !== 1);
@@ -2117,22 +2165,29 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += flabel('Cell line(s) (tap multiple)', '<button class="btn sm" data-a="linesSheet">Edit lines</button>') + expLineChipsHtml(st.cellLines);
       h += '<label class="f">Start date</label><div class="chips">' + [['Today', B.todayISO()], ['Tomorrow', tm], ['Next Mon', nextMon]].map(function (x) {
         return '<button class="chip' + (st.start === x[1] ? ' on' : '') + '" data-a="pick" data-k="start" data-v="' + x[1] + '">' + x[0] + '</button>';
-      }).join('') + '<input type="date" class="in" style="width:auto;flex:1" data-bind="start" data-refresh="1" value="' + st.start + '"></div>';
+      }).join('') + '<input type="date" class="in" style="width:auto;flex:1" data-bind="start" data-a-change="planStartDate" value="' + st.start + '"></div>';
       if (p) {
-        var inc = includedProtocol(p, st.excluded);
-        var steps = B.buildSteps(inc, st.start), chk = B.checkPlan(S.data, steps);
+        var bp = buildPlannedSteps(p, st), inc = bp.inc, steps = bp.steps, chk = B.checkPlan(S.data, steps);
         var nWe = chk.filter(function (c) { return c.weekend; }).length, nBusy = chk.filter(function (c) { return c.busy && !c.weekend; }).length;
         var sopBtn = protocolHasSop(p) ? '<button class="btn sm" data-a="viewSop" data-p="' + p.id + '">📖 SOP</button>' : '';
-        h += flabel('Timeline (' + inc.steps.length + '/' + p.steps.length + ' steps)', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="planStepsAll" data-v="all">All</button><button class="btn sm" data-a="planStepsAll" data-v="none">None</button></div>');
+        var durTxt = '';
+        if (steps.length) {
+          var ds = steps.map(function (s) { return s.date; }).sort();
+          durTxt = ' · ' + (B.diffDays(ds[0], ds[ds.length - 1]) + 1) + 'd';
+        }
+        h += flabel('Timeline (' + inc.steps.length + '/' + p.steps.length + durTxt + ')', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="planStepsAll" data-v="all">All</button><button class="btn sm" data-a="planStepsAll" data-v="none">None</button></div>');
         h += '<div class="tl">' + p.steps.map(function (ps, i) {
           var isEx = !!(st.excluded && st.excluded[i]);
           if (isEx) {
             return '<div class="it" style="opacity:.48"><button class="check" data-a="togglePlanStep" data-v="' + i + '" aria-label="include"></button><div class="d" style="color:var(--muted)">Skipped</div><div class="s" style="text-decoration:line-through">' + esc(ps.name) + '</div></div>';
           }
           var c = chk[inc.map[i]];
-          return '<div class="it' + (c.weekend ? ' we' : c.busy ? ' busy' : '') + '"><button class="check on" data-a="togglePlanStep" data-v="' + i + '" aria-label="exclude"></button><div class="d">' + B.fmtDate(c.step.date) + '</div><div class="s">' + esc(c.step.name) +
+          return '<div class="it' + (c.weekend ? ' we' : c.busy ? ' busy' : '') + '" style="flex-wrap:wrap"><button class="check on" data-a="togglePlanStep" data-v="' + i + '" aria-label="exclude"></button>' +
+            '<div class="s" style="min-width:130px">' + esc(c.step.name) +
+            (c.weekend ? ' <span class="pill red">weekend</span>' : c.busy ? ' <span class="pill orange">busy</span>' : '') +
             (c.others.length ? '<div class="note" style="margin:2px 0 0">also: ' + c.others.map(function (o) { return esc(o.exp.type + ' ' + o.step.name); }).join(', ') + '</div>' : '') + '</div>' +
-            (c.weekend ? '<span class="w" style="color:var(--red)">weekend</span>' : c.busy ? '<span class="w" style="color:var(--orange)">busy</span>' : '') + '</div>';
+            '<div class="btns" style="gap:4px"><input type="date" class="in" style="width:auto;padding:5px 8px;font-size:13px" data-a-change="planStepDate" data-v="' + i + '" value="' + c.step.date + '">' +
+            '<button class="btn sm" data-a="shiftPlanStep" data-v="' + i + '" data-d="-1" title="Shift this &amp; later -1d">‹</button><button class="btn sm" data-a="shiftPlanStep" data-v="' + i + '" data-d="1" title="Shift this &amp; later +1d">›</button></div></div>';
         }).join('') + '</div>';
         if (!inc.steps.length) h += '<div class="tip">Select at least one step to include.</div>';
         else if (nWe || nBusy) h += '<div class="tip">' + (nWe ? nWe + ' step' + (nWe > 1 ? 's land' : ' lands') + ' on a weekend. ' : '') + (nBusy ? nBusy + ' busy day' + (nBusy > 1 ? 's' : '') + '. ' : '') + '<button class="btn sm" data-a="fixWeekend" style="margin-left:4px">Find a clean start</button></div>';
@@ -2142,29 +2197,30 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += expConditionsHtml(st);
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="createExp"' + (p ? '' : ' disabled style="opacity:.5"') + '>Add to plan</button></div>';
       return h;
-    }, Object.assign({ protocolId: null, cellLines: initLines, start: tm, title: '', seeding: { cells: '', vessel: '', volume: '', replicates: '' }, drugs: [], targets: [], controls: '', proteinLoad: '', excluded: {} }, preset || {}, { cellLines: initLines }));
+    }, Object.assign({ protocolId: null, cellLines: initLines, start: tm, title: '', seedingRows: [], drugs: [], targets: [], controls: '', proteinLoad: '', excluded: {}, stepDates: {} }, preset || {}, { cellLines: initLines }));
   }
   function createExp() {
     var st = SS.st, p = B.byId(S.data, 'protocols', st.protocolId); if (!p) return;
-    var inc = includedProtocol(p, st.excluded);
-    if (!inc.steps.length) { toast('Include at least one step'); return; }
+    var bp = buildPlannedSteps(p, st);
+    if (!bp.steps.length) { toast('Include at least one step'); return; }
+    var steps = bp.steps.map(function (s) { return { id: s.id, name: s.name, date: s.date, done: false }; });
     var cls = (st.cellLines || []).slice();
-    var drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
+    var drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), srows = cleanSeedingRows(st.seedingRows);
     var e = {
       id: B.uid('ex'), type: p.name, protocolId: p.id, color: p.color, title: (st.title || '').trim(),
       cellLines: cls, cellLine: cls.join(', '),
-      seeding: seeding, drugs: drugs, targets: targets,
+      seedingRows: srows, drugs: drugs, targets: targets,
       target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs),
       controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(),
-      status: 'Planned', result: null, notes: '', steps: B.buildSteps(inc, st.start), createdAt: new Date().toISOString()
+      status: 'Planned', result: null, notes: '', steps: steps, createdAt: new Date().toISOString()
     };
-    B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast(p.name + ' planned (' + inc.steps.length + ' step' + (inc.steps.length === 1 ? '' : 's') + ')');
+    B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast(p.name + ' planned (' + steps.length + ' step' + (steps.length === 1 ? '' : 's') + ')');
   }
   function expSheet(eid) {
     var e = B.byId(S.data, 'experiments', eid); if (!e) return;
     var initDrugs = Array.isArray(e.drugs) && e.drugs.length ? JSON.parse(JSON.stringify(e.drugs)) : (e.treatment ? [{ name: e.treatment, conc: '', duration: '', dmso: '' }] : []);
     var initTargets = Array.isArray(e.targets) && e.targets.length ? JSON.parse(JSON.stringify(e.targets)) : (e.target ? [{ target: e.target, antibody: '', dilution: '', species: '' }] : []);
-    var initSeed = Object.assign({ cells: '', vessel: '', volume: '', replicates: '' }, e.seeding || {});
+    var initSrows = Array.isArray(e.seedingRows) && e.seedingRows.length ? JSON.parse(JSON.stringify(e.seedingRows)) : (e.seeding && B.formatSeeding(e.seeding) ? [{ cellLine: B.expCellLines(e)[0] || '', cells: e.seeding.cells || '', vessel: e.seeding.vessel || '', media: '', volume: e.seeding.volume || '', replicates: e.seeding.replicates || '' }] : []);
     openSheet(function (st) {
       e = B.byId(S.data, 'experiments', eid);
       var p = B.byId(S.data, 'protocols', e.protocolId);
@@ -2178,15 +2234,21 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         }).join('') + '</div>';
       }
       var sopBtn = p ? (protocolHasSop(p) ? '<button class="btn sm" data-a="viewSop" data-p="' + p.id + '">📖 SOP</button>' : '<button class="btn sm" data-a="editProtocol" data-p="' + p.id + '">+ Add SOP</button>') : '';
-      h += flabel('Steps (arrows shift this &amp; later)', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="addExpStep" data-e="' + e.id + '">+ Step</button></div>') + '<div class="card">' + chk.map(function (c) {
+      var spanTxt = '';
+      if (e.steps.length) {
+        var ds2 = e.steps.map(function (s) { return s.date; }).sort();
+        spanTxt = ' · ' + (B.diffDays(ds2[0], ds2[ds2.length - 1]) + 1) + 'd';
+      }
+      h += flabel('Steps' + spanTxt + ' (pick date or shift)', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="addExpStep" data-e="' + e.id + '">+ Step</button></div>') + '<div class="card">' + chk.map(function (c) {
         var s = c.step;
         var det = stepSopDetail(p, s.name);
         var expd = !!(st.openSop && st.openSop[s.id]);
-        return '<div class="row" style="align-items:flex-start"><button class="check' + (s.done ? ' on' : '') + '" data-a="toggleStep" data-e="' + e.id + '" data-s="' + s.id + '"></button><div class="main"><div class="t">' + esc(s.name) + '</div><div class="m">' + B.fmtDate(s.date, { rel: true }) +
+        return '<div class="row" style="align-items:flex-start;flex-wrap:wrap"><button class="check' + (s.done ? ' on' : '') + '" data-a="toggleStep" data-e="' + e.id + '" data-s="' + s.id + '"></button><div class="main" style="min-width:140px"><div class="t">' + esc(s.name) + '</div><div class="m">' + B.fmtDate(s.date, { rel: true }) +
           (c.weekend && !s.done ? ' <span class="pill red">weekend</span>' : '') + (c.busy && !s.done ? ' <span class="pill orange">busy</span>' : '') + '</div>' +
-          (det && expd ? '<div class="note" style="white-space:pre-wrap;color:var(--ink);background:var(--chip);padding:8px 10px;border-radius:8px;margin-top:6px">' + esc(det) + '</div>' : '') + '</div><div class="btns">' +
+          (det && expd ? '<div class="note" style="white-space:pre-wrap;color:var(--ink);background:var(--chip);padding:8px 10px;border-radius:8px;margin-top:6px">' + esc(det) + '</div>' : '') + '</div><div class="btns" style="gap:4px">' +
+          '<input type="date" class="in" style="width:auto;padding:5px 8px;font-size:13px" data-a-change="expStepDate" data-e="' + e.id + '" data-s="' + s.id + '" value="' + s.date + '">' +
           (det ? '<button class="btn sm" data-a="toggleStepSop" data-s="' + s.id + '">' + (expd ? 'Hide' : 'SOP') + '</button>' : '') +
-          (s.done ? '' : '<button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="-1">‹</button><button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="1">›</button>') +
+          (s.done ? '' : '<button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="-1" title="Shift this &amp; later -1d">‹</button><button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="1" title="Shift this &amp; later +1d">›</button>') +
           '<button class="btn sm danger" data-a="delExpStep" data-e="' + e.id + '" data-s="' + s.id + '" aria-label="Delete step">✕</button></div></div>';
       }).join('') + '</div>';
       h += '<label class="f">Status</label>' + chips('status', B.EXP_STATUS, st.status);
@@ -2199,7 +2261,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += '<button class="btn danger block" data-a="delExp" data-e="' + e.id + '" style="margin-top:14px">Delete experiment</button>';
       h += '<div class="foot"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="saveExp" data-e="' + e.id + '">Save</button></div>';
       return h;
-    }, { status: e.status, result: e.result, title: e.title || '', cellLines: B.expCellLines(e), seeding: initSeed, drugs: initDrugs, targets: initTargets, controls: e.controls || '', proteinLoad: e.proteinLoad || '', notes: e.notes || '', showProto: false, openSop: {} });
+    }, { status: e.status, result: e.result, title: e.title || '', cellLines: B.expCellLines(e), seedingRows: initSrows, drugs: initDrugs, targets: initTargets, controls: e.controls || '', proteinLoad: e.proteinLoad || '', notes: e.notes || '', showProto: false, openSop: {} });
   }
 
   // ---------- sheets: tasks and notes ----------
@@ -2481,7 +2543,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       });
     } else if (kind === 'experiments') {
       rows = [['experiment_id', 'type', 'cell_lines', 'title', 'seeding', 'targets', 'treatment', 'controls', 'lysis_loading', 'status', 'result', 'step', 'step_date', 'step_done', 'notes']];
-      d.experiments.forEach(function (e) { e.steps.forEach(function (s) { rows.push([e.id, e.type, B.expCellLines(e).join(', '), e.title, B.formatSeeding(e.seeding), B.formatTargetsSummary(e.targets) || e.target, B.formatDrugsSummary(e.drugs) || e.treatment, e.controls || '', e.proteinLoad || '', e.status, e.result, s.name, s.date, s.done ? 'yes' : 'no', e.notes]); }); });
+      d.experiments.forEach(function (e) { e.steps.forEach(function (s) { rows.push([e.id, e.type, B.expCellLines(e).join(', '), e.title, B.formatSeeding(e.seeding, e.seedingRows), B.formatTargetsSummary(e.targets) || e.target, B.formatDrugsSummary(e.drugs) || e.treatment, e.controls || '', e.proteinLoad || '', e.status, e.result, s.name, s.date, s.done ? 'yes' : 'no', e.notes]); }); });
     } else if (kind === 'tasks') {
       rows = [['date', 'task', 'category', 'priority', 'done', 'notes']];
       d.tasks.forEach(function (t) { rows.push([t.date, t.title, t.category, t.priority, t.done ? 'yes' : 'no', t.notes]); });
@@ -2632,7 +2694,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         var cl = v ? B.cellLineOf(S.data, v) : null;
         SS.st.tags = (cl && Array.isArray(cl.defaultTags)) ? cl.defaultTags.slice() : [];
       }
-      if (k === 'protocolId') SS.st.excluded = {};
+      if (k === 'protocolId') { SS.st.excluded = {}; SS.st.stepDates = {}; }
+      if (k === 'start') SS.st.stepDates = {};
       refreshSheet();
     },
     toggleAction: function (el) {
@@ -2665,6 +2728,29 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var v = el.dataset.v, arr = (SS.st.cellLines = (SS.st.cellLines || []).slice()), i = arr.indexOf(v);
       if (i >= 0) arr.splice(i, 1); else arr.push(v);
       refreshSheet();
+    },
+    addSeeding: function () {
+      if (!SS) return;
+      var srows = (SS.st.seedingRows = SS.st.seedingRows || []);
+      var nextLine = (SS.st.cellLines || []).find(function (ln) { return !srows.some(function (r) { return r.cellLine === ln; }); }) || '';
+      var cl = nextLine ? B.cellLineOf(S.data, nextLine) : null;
+      srows.push({ cellLine: nextLine, cells: '', vessel: '', media: (cl && cl.media) || '', volume: '', replicates: '' });
+      refreshSheet();
+    },
+    seedFromLines: function () {
+      if (!SS) return;
+      var srows = (SS.st.seedingRows = SS.st.seedingRows || []);
+      (SS.st.cellLines || []).forEach(function (ln) {
+        if (!srows.some(function (r) { return r.cellLine === ln; })) {
+          var cl = B.cellLineOf(S.data, ln);
+          srows.push({ cellLine: ln, cells: '', vessel: '', media: (cl && cl.media) || '', volume: '', replicates: '' });
+        }
+      });
+      refreshSheet();
+    },
+    rmSeeding: function (el) {
+      if (!SS || !SS.st.seedingRows) return;
+      SS.st.seedingRows.splice(+el.dataset.v, 1); refreshSheet();
     },
     addDrug: function () {
       if (!SS) return;
@@ -2880,6 +2966,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     togglePlanStep: function (el) {
       var i = +el.dataset.v, ex = (SS.st.excluded = Object.assign({}, SS.st.excluded || {}));
       if (ex[i]) delete ex[i]; else ex[i] = 1;
+      SS.st.stepDates = {};
       refreshSheet();
     },
     planStepsAll: function (el) {
@@ -2887,6 +2974,18 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var ex = {};
       if (el.dataset.v === 'none') p.steps.forEach(function (s, i) { ex[i] = 1; });
       SS.st.excluded = ex;
+      SS.st.stepDates = {};
+      refreshSheet();
+    },
+    shiftPlanStep: function (el) {
+      var p = B.byId(S.data, 'protocols', SS.st.protocolId); if (!p) return;
+      var fromIdx = +el.dataset.v, delta = +el.dataset.d;
+      var bp = buildPlannedSteps(p, SS.st);
+      var ov = Object.assign({}, SS.st.stepDates || {});
+      bp.steps.forEach(function (s) {
+        if (s._origIdx >= fromIdx) ov[s._origIdx] = B.addDays(s.date, delta);
+      });
+      SS.st.stepDates = ov;
       refreshSheet();
     },
     fixWeekend: function () {
@@ -2894,7 +2993,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var inc = includedProtocol(p, SS.st.excluded);
       if (!inc.steps.length) { toast('Include at least one step'); return; }
       var s = B.weekendFreeStart(S.data, inc, SS.st.start < B.todayISO() ? B.todayISO() : SS.st.start, 21);
-      if (s) { SS.st.start = s; refreshSheet(); toast('Moved start to ' + B.fmtDate(s)); } else toast('No clean start in the next 3 weeks');
+      if (s) { SS.st.start = s; SS.st.stepDates = {}; refreshSheet(); toast('Moved start to ' + B.fmtDate(s)); } else toast('No clean start in the next 3 weeks');
     },
     createExp: createExp,
     openExp: function (el) { expSheet(el.dataset.e); },
@@ -2916,8 +3015,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     },
     saveExp: function (el) {
       var e = B.byId(S.data, 'experiments', el.dataset.e), st = SS.st;
-      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
-      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seeding: seeding, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
+      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), srows = cleanSeedingRows(st.seedingRows);
+      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seedingRows: srows, seeding: null, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
       B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast('Saved');
     },
     delExp: function (el) { if (!confirm('Delete this experiment?')) return; B.remove(S.data, 'experiments', el.dataset.e); save(); closeSheet(); render(); },
@@ -3040,8 +3139,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     calcSheet: function () { calcSheet(null); },
     calcForExp: function (el) {
       var e = B.byId(S.data, 'experiments', el.dataset.e), st = SS.st;
-      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
-      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seeding: seeding, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
+      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), srows = cleanSeedingRows(st.seedingRows);
+      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seedingRows: srows, seeding: null, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
       B.upsert(S.data, 'experiments', e); save(); calcSheet(e.id);
     },
     calcBack: function () { var id = calcCtx && calcCtx.expId; calcCtx = null; if (id) expSheet(id); else closeSheet(); },
@@ -3092,6 +3191,36 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     }
   };
   var CHANGE = {
+    seedLine: function (el) {
+      if (!SS || !SS.st.seedingRows) return;
+      var row = SS.st.seedingRows[+el.dataset.v]; if (!row) return;
+      row.cellLine = el.value;
+      var cl = el.value ? B.cellLineOf(S.data, el.value) : null;
+      if (cl && cl.media) row.media = cl.media;
+      refreshSheet();
+    },
+    seedVessel: function (el) {
+      if (!SS || !SS.st.seedingRows) return;
+      var row = SS.st.seedingRows[+el.dataset.v]; if (!row) return;
+      row.vessel = el.value;
+    },
+    planStartDate: function (el) {
+      if (!SS || !el.value) return;
+      SS.st.start = el.value; SS.st.stepDates = {}; refreshSheet();
+    },
+    planStepDate: function (el) {
+      if (!SS || !el.value) return;
+      SS.st.stepDates = Object.assign({}, SS.st.stepDates || {});
+      SS.st.stepDates[+el.dataset.v] = el.value;
+      refreshSheet();
+    },
+    expStepDate: function (el) {
+      if (!el.value) return;
+      var e = B.byId(S.data, 'experiments', el.dataset.e); if (!e) return;
+      var s = e.steps.find(function (x) { return x.id === el.dataset.s; }); if (!s) return;
+      s.date = el.value;
+      B.upsert(S.data, 'experiments', e); save(); refreshSheet(); render(); toast('Date updated');
+    },
     restore: function (el) {
       var file = el.files[0]; if (!file) return;
       file.text().then(function (txt) {
@@ -3112,7 +3241,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (el.dataset.refreshInput && SS) { var pc = document.getElementById('pasteCount'); if (pc) { var cs = B.parsePaperCards(el.value); pc.textContent = cs.length ? 'Found ' + cs.length + ' card' + (cs.length > 1 ? 's' : '') + ': ' + cs.map(function (c) { return (c.citation || c.claim || '').slice(0, 60) + (B.matchPaper(S.data, c) ? ' (updates existing)' : ''); }).join('; ') : 'No card found yet.'; } }
     if (el.dataset.step != null && SS) SS.st.steps[+el.dataset.step][el.dataset.field] = el.value;
     if (el.dataset.sched != null && SS && SS.st.schedules) SS.st.schedules[+el.dataset.sched][el.dataset.sfield] = el.value;
-    if (el.dataset.seed != null && SS) { SS.st.seeding = SS.st.seeding || {}; SS.st.seeding[el.dataset.seed] = el.value; }
+    if (el.dataset.srow != null && SS && SS.st.seedingRows) SS.st.seedingRows[+el.dataset.srow][el.dataset.sfield] = el.value;
     if (el.dataset.drug != null && SS && SS.st.drugs) SS.st.drugs[+el.dataset.drug][el.dataset.dfield] = el.value;
     if (el.dataset.target != null && SS && SS.st.targets) SS.st.targets[+el.dataset.target][el.dataset.tfield] = el.value;
     if (el.dataset.ui) { S.ui[el.dataset.ui] = el.value; clearTimeout(A._t); A._t = setTimeout(function () { var pos = el.selectionStart; render(); var n = document.querySelector('[data-ui="' + el.dataset.ui + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }, 250); }
