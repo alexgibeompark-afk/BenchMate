@@ -545,8 +545,35 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     d.tasks.forEach(function (tk) { if (!tk.done && tk.date && tk.date < t) out.tasks.push(tk); });
     return out;
   }
+  function expCellLines(e) {
+    if (!e) return [];
+    if (Array.isArray(e.cellLines) && e.cellLines.length) return e.cellLines;
+    return e.cellLine ? String(e.cellLine).split(/\s*,\s*/).filter(Boolean) : [];
+  }
+  function formatSeeding(s) {
+    if (!s) return '';
+    return [s.cells, s.vessel, s.volume, s.replicates].map(function (x) { return (x || '').trim(); }).filter(Boolean).join(' · ');
+  }
+  function formatDrugsSummary(drugs) {
+    return (drugs || []).filter(function (d) { return d && (d.name || d.conc || d.duration || d.dmso); }).map(function (d) {
+      var parts = [];
+      if (d.name) parts.push(d.name);
+      if (d.conc) parts.push(d.conc);
+      var meta = [d.duration, d.dmso ? d.dmso + (/%|dmso/i.test(d.dmso) ? '' : '% DMSO') : ''].filter(Boolean).join(', ');
+      if (meta) parts.push('(' + meta + ')');
+      return parts.join(' ');
+    }).join('; ');
+  }
+  function formatTargetsSummary(targets) {
+    return (targets || []).filter(function (t) { return t && (t.target || t.antibody); }).map(function (t) {
+      var s = t.target || t.antibody;
+      var meta = [t.target && t.antibody ? t.antibody : '', t.dilution, t.species].filter(Boolean).join(', ');
+      return meta ? s + ' (' + meta + ')' : s;
+    }).join('; ');
+  }
   function expLabel(e) {
-    return e.type + (e.cellLine ? ' (' + e.cellLine + ')' : '') + (e.title ? ': ' + e.title : '');
+    var cl = expCellLines(e).join(', ');
+    return e.type + (cl ? ' (' + cl + ')' : '') + (e.title ? ': ' + e.title : '');
   }
   function confLabel(c) { return c === 105 ? 'Overconfluent' : (c != null ? c + '%' : '?'); }
 
@@ -589,8 +616,13 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     if (!recent.length) L.push('- none');
     recent.sort(function (a, b) { return (a.steps[0] || {}).date < (b.steps[0] || {}).date ? -1 : 1; }).forEach(function (e) {
       var done = e.steps.filter(function (s) { return s.done; }).length;
+      var seed = formatSeeding(e.seeding);
+      var dr = formatDrugsSummary(e.drugs) || e.treatment;
+      var tg = formatTargetsSummary(e.targets) || e.target;
       L.push('- ' + expLabel(e) + ' | ' + e.status + (e.result ? ' / ' + e.result : '') + ' | ' + done + '/' + e.steps.length + ' steps | start ' + ((e.steps[0] || {}).date || '?') +
-        (e.target ? ' | target: ' + e.target : '') + (e.treatment ? ' | treatment: ' + e.treatment : '') + (e.notes ? ' | notes: ' + e.notes.replace(/\s+/g, ' ') : ''));
+        (seed ? ' | seeding: ' + seed : '') + (tg ? ' | targets: ' + tg : '') + (dr ? ' | treatment: ' + dr : '') +
+        (e.controls ? ' | controls: ' + e.controls : '') + (e.proteinLoad ? ' | lysis/load: ' + e.proteinLoad : '') +
+        (e.notes ? ' | notes: ' + e.notes.replace(/\s+/g, ' ') : ''));
     });
     var fails = d.experiments.filter(function (e) { return e.result === 'Failed' || e.result === 'Partial' || e.status === 'Failed'; });
     if (fails.length) {
@@ -730,7 +762,7 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
     buildSteps: buildSteps, checkPlan: checkPlan, weekendFreeStart: weekendFreeStart, shiftSteps: shiftSteps, autoStatus: autoStatus,
     flaskLogs: flaskLogs, logActions: logActions, hasAction: hasAction, forecastFlask: forecastFlask, suggestRatio: suggestRatio, ratioForecast: ratioForecast, applyBackdatedSplit: applyBackdatedSplit, cellLineOf: cellLineOf, flaskSchedules: flaskSchedules, flasksDue: flasksDue, doublingFor: doublingFor, ratioNum: ratioNum,
     PAPER_FIELDS: PAPER_FIELDS, parsePaperCards: parsePaperCards, formatPaperCard: formatPaperCard, savePaperCard: savePaperCard, matchPaper: matchPaper, searchPapers: searchPapers, libraryMarkdown: libraryMarkdown,
-    agenda: agenda, overdue: overdue, expLabel: expLabel, confLabel: confLabel, summaryMarkdown: summaryMarkdown, AGENTS_MD: AGENTS_MD
+    agenda: agenda, overdue: overdue, expCellLines: expCellLines, formatSeeding: formatSeeding, formatDrugsSummary: formatDrugsSummary, formatTargetsSummary: formatTargetsSummary, expLabel: expLabel, confLabel: confLabel, summaryMarkdown: summaryMarkdown, AGENTS_MD: AGENTS_MD
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BM = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -797,7 +829,14 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
       .sort(function (a, b) { return ((a.steps[0] || {}).date || '') < ((b.steps[0] || {}).date || '') ? -1 : 1; });
     r.experiments = exps.map(function (e) {
       var dates = e.steps.map(function (s) { return s.date; }).sort();
-      return { id: e.id, label: B.expLabel(e), type: e.type, cellLine: e.cellLine, title: e.title, target: e.target, treatment: e.treatment,
+      var clText = B.expCellLines(e).join(', ');
+      var drugs = (e.drugs || []).filter(function (x) { return x && (x.name || x.conc || x.duration || x.dmso); });
+      var targets = (e.targets || []).filter(function (x) { return x && (x.target || x.antibody || x.dilution || x.species); });
+      return { id: e.id, label: B.expLabel(e), type: e.type, cellLine: clText, title: e.title,
+        target: e.target || B.formatTargetsSummary(targets),
+        treatment: e.treatment || B.formatDrugsSummary(drugs),
+        seeding: B.formatSeeding(e.seeding), controls: e.controls || '', proteinLoad: e.proteinLoad || '',
+        drugs: drugs, targets: targets,
         status: e.status, result: e.result, start: dates[0], end: dates[dates.length - 1], notes: e.notes || '',
         steps: e.steps.map(function (s) { return { date: s.date, name: s.name, done: !!s.done, state: s.done ? 'Done' : (s.date < today ? 'Not marked done' : 'Planned') }; }) };
     });
@@ -895,7 +934,10 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
   function rangeText(r) { return B.fmtDate(r.meta.from) + ', ' + r.meta.from.slice(0, 4) + ' to ' + B.fmtDate(r.meta.to) + ', ' + r.meta.to.slice(0, 4); }
   function genText(r) { var g = new Date(r.meta.generatedAt); return B.fmtDate(B.dateISO(g)) + ', ' + g.getFullYear() + ' ' + timeOf(r.meta.generatedAt); }
   function expFields(e) {
-    return [['Cell line', e.cellLine], ['Question', e.title], ['Target / antibody', e.target], ['Treatment', e.treatment],
+    return [['Cell line(s)', e.cellLine], ['Question', e.title], ['Seeding / setup', e.seeding],
+      ['Controls', e.controls], ['Lysis / loading', e.proteinLoad],
+      ['Target / antibody', e.targets && e.targets.length ? '' : e.target],
+      ['Treatment', e.drugs && e.drugs.length ? '' : e.treatment],
       ['Dates', B.fmtDate(e.start) + (e.end !== e.start ? ' to ' + B.fmtDate(e.end) : '')], ['Status', e.status + (e.result ? ', result: ' + e.result : '')]]
       .filter(function (x) { return x[1]; });
   }
@@ -942,6 +984,14 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
           L.push('### ' + n + '.' + (i + 1) + ' ' + e.label, '');
           expFields(e).forEach(function (f) { L.push('- **' + f[0] + ':** ' + f[1]); });
           L.push('');
+          if (e.drugs && e.drugs.length) {
+            L.push('**Treatments / drugs**', '');
+            table(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }));
+          }
+          if (e.targets && e.targets.length) {
+            L.push('**Targets & antibodies**', '');
+            table(['Target', 'Antibody / catalog', 'Dilution', 'Species'], e.targets.map(function (tg) { return [tg.target || '', tg.antibody || '', tg.dilution || '', tg.species || '']; }));
+          }
           table(['Date', 'Step', 'Status'], e.steps.map(function (s) { return [B.fmtDate(s.date), s.name, s.state]; }));
           if (e.notes) { L.push('**Notes:** ' + e.notes.replace(/\n/g, '  \n'), ''); }
         });
@@ -1022,6 +1072,12 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         r.experiments.forEach(function (e, i) {
           o.push('<div class="r-exp"><h3>' + n + '.' + (i + 1) + ' ' + h(e.label) + ' ' + st(e.result || e.status) + '</h3><ul class="r-fields">' +
             expFields(e).map(function (f) { return '<li><b>' + h(f[0]) + '</b>' + h(f[1]) + '</li>'; }).join('') + '</ul>');
+          if (e.drugs && e.drugs.length) {
+            table(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }));
+          }
+          if (e.targets && e.targets.length) {
+            table(['Target', 'Antibody / catalog', 'Dilution', 'Species'], e.targets.map(function (tg) { return [tg.target || '', tg.antibody || '', tg.dilution || '', tg.species || '']; }));
+          }
           table(['Date', 'Step', 'Status'], e.steps.map(function (s) { return [B.fmtDate(s.date), s.name, { html: st(s.state) }]; }));
           if (e.notes) o.push('<div class="r-notes"><b>Notes</b>\n' + h(e.notes) + '</div>');
           o.push('</div>');
@@ -1133,6 +1189,14 @@ pre{background:var(--chip);padding:10px;border-radius:10px;overflow:auto;white-s
         r.experiments.forEach(function (e, i) {
           o.push(para([run(n + '.' + (i + 1) + ' ' + e.label + '  '), run(e.result || e.status, { color: STATE_COLOR[e.result || e.status] || '6B7280' })], 'Heading2'));
           o.push(dtable(null, expFields(e), [2.2, 7.8], { kv: true, keep: true }));
+          if (e.drugs && e.drugs.length) {
+            o.push(para(run('Treatments / drugs', { b: true }), null, { keepNext: true, after: 20 }));
+            o.push(dtable(['Drug / compound', 'Final conc.', 'Duration / timepoints', 'DMSO % / vehicle'], e.drugs.map(function (dr) { return [dr.name || '', dr.conc || '', dr.duration || '', dr.dmso || '']; }), [2.8, 2.0, 2.8, 2.2], { keep: 'short' }));
+          }
+          if (e.targets && e.targets.length) {
+            o.push(para(run('Targets & antibodies', { b: true }), null, { keepNext: true, after: 20 }));
+            o.push(dtable(['Target', 'Antibody / catalog', 'Dilution', 'Species'], e.targets.map(function (tg) { return [tg.target || '', tg.antibody || '', tg.dilution || '', tg.species || '']; }), [2.2, 4.0, 1.8, 1.8], { keep: 'short' }));
+          }
           o.push(dtable(['Date', 'Step', 'Status'], e.steps.map(function (s) { return [B.fmtDate(s.date), s.name, { state: s.state }]; }), [1.6, 5.6, 2], { keep: 'short' }));
           if (e.notes) { o.push(para(run('Notes', { b: true }), null, { keepNext: true, after: 20 })); o.push(para(run(e.notes), 'Quote')); }
         });
@@ -1296,6 +1360,76 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var on = sel.indexOf(v) >= 0;
       return '<button class="chip' + (on ? ' on' : '') + '" data-a="toggleAction" data-v="' + esc(v) + '">' + esc(v) + '</button>';
     }).join('') + '</div>';
+  }
+  function parseHealths(l) {
+    if (!l) return ['Healthy'];
+    if (Array.isArray(l.healths) && l.healths.length) return l.healths.slice();
+    var arr = l.health ? String(l.health).split(/\s*\+\s*/).filter(Boolean) : [];
+    return arr.length ? arr : ['Healthy'];
+  }
+  function healthChipsHtml(selected) {
+    var sel = (selected && selected.length) ? selected : ['Healthy'];
+    var list = B.optionsOf(S.data, 'health').slice();
+    sel.forEach(function (a) { if (a && list.indexOf(a) < 0) list.push(a); });
+    return '<div class="chips">' + list.map(function (v) {
+      var on = sel.indexOf(v) >= 0;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-a="toggleHealth" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+    }).join('') + '</div>';
+  }
+  function expLineChipsHtml(selected) {
+    var sel = selected || [];
+    var list = S.data.cellLines.map(function (c) { return c.name; });
+    sel.forEach(function (c) { if (c && list.indexOf(c) < 0) list.push(c); });
+    return '<div class="chips">' + list.map(function (v) {
+      var on = sel.indexOf(v) >= 0;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-a="toggleExpLine" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+    }).join('') + '</div>';
+  }
+  function expConditionsHtml(st) {
+    var drugs = st.drugs || [], targets = st.targets || [], sd = st.seeding || {};
+    var h = '';
+    h += flabel('Seeding / plate setup (optional)', '');
+    h += '<div class="card" style="padding:10px">' +
+      '<div class="grid2"><input class="in" data-seed="cells" value="' + esc(sd.cells || '') + '" placeholder="Cells seeded, e.g. 2e5 / well"><input class="in" data-seed="vessel" value="' + esc(sd.vessel || '') + '" placeholder="Plate / dish, e.g. 6-well"></div>' +
+      '<div class="grid2" style="margin-top:6px"><input class="in" data-seed="volume" value="' + esc(sd.volume || '') + '" placeholder="Media vol., e.g. 2 mL"><input class="in" data-seed="replicates" value="' + esc(sd.replicates || '') + '" placeholder="Replicates, e.g. n=3"></div></div>';
+    h += flabel('Treatments / drugs (' + drugs.length + ')', '<button class="btn sm" data-a="addDrug">+ Add drug</button>');
+    if (drugs.length) {
+      h += drugs.map(function (dr, i) {
+        return '<div class="card" style="padding:10px;margin-bottom:8px">' +
+          '<div class="inrow"><input class="in" data-drug="' + i + '" data-dfield="name" value="' + esc(dr.name || '') + '" placeholder="Drug / compound, e.g. ISRACT-1"><input class="in" style="width:120px;flex:none" data-drug="' + i + '" data-dfield="conc" value="' + esc(dr.conc || '') + '" placeholder="Final conc."><button class="btn sm danger" data-a="rmDrug" data-v="' + i + '">✕</button></div>' +
+          '<div class="grid2" style="margin-top:6px"><input class="in" data-drug="' + i + '" data-dfield="duration" value="' + esc(dr.duration || '') + '" placeholder="Timepoints, e.g. 0, 2, 4, 6 h"><input class="in" data-drug="' + i + '" data-dfield="dmso" value="' + esc(dr.dmso || '') + '" placeholder="DMSO % / vehicle, e.g. 0.1%"></div></div>';
+      }).join('');
+    } else {
+      h += '<div class="note" style="margin:2px 0 6px">No drugs added yet — tap + Add drug to record compound, final concentration, timepoints, and DMSO %.</div>';
+    }
+    h += flabel('Targets &amp; antibodies (' + targets.length + ')', '<button class="btn sm" data-a="addTarget">+ Add target</button>');
+    if (targets.length) {
+      h += targets.map(function (tg, i) {
+        return '<div class="card" style="padding:10px;margin-bottom:8px">' +
+          '<div class="inrow"><input class="in" data-target="' + i + '" data-tfield="target" value="' + esc(tg.target || '') + '" placeholder="Target, e.g. B4GALT5, β-Actin"><input class="in" style="width:104px;flex:none" data-target="' + i + '" data-tfield="dilution" value="' + esc(tg.dilution || '') + '" placeholder="1:1000"><button class="btn sm danger" data-a="rmTarget" data-v="' + i + '">✕</button></div>' +
+          '<div class="inrow" style="margin-top:6px"><input class="in" data-target="' + i + '" data-tfield="antibody" value="' + esc(tg.antibody || '') + '" placeholder="Antibody / catalog / clone"><input class="in" style="width:88px;flex:none" data-target="' + i + '" data-tfield="species" value="' + esc(tg.species || '') + '" placeholder="Rb / Ms"></div></div>';
+      }).join('');
+    } else {
+      h += '<div class="note" style="margin:2px 0 6px">No targets added yet — tap + Add target for each antibody / loading control.</div>';
+    }
+    h += '<div class="grid2"><div><label class="f">Controls (optional)</label><input class="in" data-bind="controls" value="' + esc(st.controls || '') + '" placeholder="e.g. 0.1% DMSO vehicle"></div>' +
+      '<div><label class="f">Lysis / loading (optional)</label><input class="in" data-bind="proteinLoad" value="' + esc(st.proteinLoad || '') + '" placeholder="e.g. RIPA, 30 µg/lane"></div></div>';
+    return h;
+  }
+  function cleanDrugs(drugs) {
+    return (drugs || []).map(function (d) {
+      return { name: (d.name || '').trim(), conc: (d.conc || '').trim(), duration: (d.duration || '').trim(), dmso: (d.dmso || '').trim() };
+    }).filter(function (d) { return d.name || d.conc || d.duration || d.dmso; });
+  }
+  function cleanTargets(targets) {
+    return (targets || []).map(function (t) {
+      return { target: (t.target || '').trim(), antibody: (t.antibody || '').trim(), dilution: (t.dilution || '').trim(), species: (t.species || '').trim() };
+    }).filter(function (t) { return t.target || t.antibody || t.dilution || t.species; });
+  }
+  function cleanSeeding(s) {
+    if (!s) return null;
+    var o = { cells: (s.cells || '').trim(), vessel: (s.vessel || '').trim(), volume: (s.volume || '').trim(), replicates: (s.replicates || '').trim() };
+    return (o.cells || o.vessel || o.volume || o.replicates) ? o : null;
   }
   function includedProtocol(p, excluded) {
     var ex = excluded || {};
@@ -1763,32 +1897,34 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       }
       var whenTxt = st.date === today ? 'Today ' + st.time : (st.date === yest ? 'Yesterday ' + st.time : B.fmtDate(st.date) + ' ' + st.time);
       var tagTxt = (st.tags && st.tags.length) ? ' · ' + st.tags.length + ' tag' + (st.tags.length === 1 ? '' : 's') : '';
-      h += '<button class="optbar" data-a="pick" data-k="showMore" data-v="' + (!st.showMore) + '"><span><b>' + esc(whenTxt) + '</b> · ' + esc(st.health) + ' · ' + (st.next === 'auto' ? 'Auto check' : '+' + st.next + 'd') + tagTxt + '</span><span>' + (st.showMore ? 'Hide ▴' : 'Date / tags / health ▾') + '</span></button>';
+      var hTxt = (st.healths && st.healths.length ? st.healths : ['Healthy']).join(' + ');
+      h += '<button class="optbar" data-a="pick" data-k="showMore" data-v="' + (!st.showMore) + '"><span><b>' + esc(whenTxt) + '</b> · ' + esc(hTxt) + ' · ' + (st.next === 'auto' ? 'Auto check' : '+' + st.next + 'd') + tagTxt + '</span><span>' + (st.showMore ? 'Hide ▴' : 'Date / tags / health ▾') + '</span></button>';
       if (st.showMore) {
         h += '<label class="f">When (backdate if needed)</label><div class="chips">' +
           '<button class="chip' + (st.date === today ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + today + '">Today</button>' +
           '<button class="chip' + (st.date === yest ? ' on' : '') + '" data-a="pick" data-k="date" data-v="' + yest + '">Yesterday</button>' +
           '<input type="date" class="in" style="width:auto;flex:1" data-bind="date" data-refresh="1" value="' + esc(st.date) + '">' +
           '<input type="time" class="in" style="width:auto" data-bind="time" data-refresh="1" value="' + esc(st.time) + '"></div>';
-        h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
+        h += flabel('Health (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + healthChipsHtml(st.healths);
         h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
         h += tagPickerHtml(st.tags, st.quickTag, 'Plate tags (updates flask)');
       }
       h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveLog" data-f="' + fid + '">Save</button></div>';
       return h;
-    }, Object.assign({ date: today, time: B.localTimeOfTs(now), showMore: openMore, confluence: null, actions: initActions, ratio: null, health: 'Healthy', next: 'auto', note: '', tags: (f.tags || []).slice(), quickTag: '', branches: 0, keepParent: true, brVessel: null }, preset || {}, { actions: initActions }));
+    }, Object.assign({ date: today, time: B.localTimeOfTs(now), showMore: openMore, confluence: null, actions: initActions, ratio: null, healths: ['Healthy'], next: 'auto', note: '', tags: (f.tags || []).slice(), quickTag: '', branches: 0, keepParent: true, brVessel: null }, preset || {}, { actions: initActions }));
   }
   function saveLog(fid) {
     var st = SS.st, f = B.byId(S.data, 'flasks', fid);
     var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+    var healths = (st.healths && st.healths.length) ? st.healths.slice() : ['Healthy'];
     var hasSplit = acts.indexOf('Split') >= 0;
     if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
     if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
     var ts = B.tsFromDateTime(st.date, st.time);
     var entryPassage = hasSplit ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
-    var actLabel = acts.join(' + ');
-    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+    var actLabel = acts.join(' + '), healthLabel = healths.join(' + ');
+    B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: healthLabel, healths: healths, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
     var nf = Object.assign({}, f, { tags: (st.tags || []).slice() });
     if (hasSplit) nf.passage = (+f.passage || 0) + 1;
     if (acts.indexOf('Frozen down') >= 0) nf.status = 'frozen';
@@ -1801,7 +1937,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         var nb = B.upsert(S.data, 'flasks', { id: B.uid('fl'), name: f.name + '-' + label.replace(/\s+/g, ''), cellLine: f.cellLine, vessel: st.brVessel || f.vessel,
           passage: nf.passage, status: 'active', condition: label, tags: (st.tags || []).slice(), parentId: f.id, createdAt: ts });
         B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: nb.id, ts: ts, confluence: st.confluence, action: 'Split', actions: ['Split'], splitRatio: st.ratio,
-          health: st.health, note: 'Branched from ' + f.name, nextCheckDays: null, passage: f.passage });
+          health: healthLabel, healths: healths, note: 'Branched from ' + f.name, nextCheckDays: null, passage: f.passage });
         made.push(nb.name);
       }
       if (!st.keepParent) nf.status = 'discarded';
@@ -1828,7 +1964,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += flabel('Action (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + actionChipsHtml(acts);
       if (hasSplit) h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
       h += '<label class="f">Passage at check</label><div class="stepper"><button data-a="pass" data-v="-1">−</button><span>P' + st.passage + '</span><button data-a="pass" data-v="1">+</button></div>';
-      h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
+      h += flabel('Health (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + healthChipsHtml(st.healths);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
       h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<button class="btn danger block" style="margin-top:12px" data-a="delLogFromEdit" data-l="' + lid + '" data-f="' + f.id + '">Delete entry</button>';
@@ -1841,7 +1977,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       actions: initActions,
       ratio: l.splitRatio || null,
       passage: l.passage != null ? +l.passage : (+f.passage || 0),
-      health: l.health || 'Healthy',
+      healths: parseHealths(l),
       next: l.nextCheckDays != null ? l.nextCheckDays : 'auto',
       note: l.note || ''
     });
@@ -1876,12 +2012,12 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       h += '<label class="f">Confluence</label>' + chips('confluence', B.CONFLUENCE, st.confluence, B.confLabel, 'big');
       h += flabel('Action (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="actions">Edit</button>') + actionChipsHtml(acts);
       if (hasSplit) h += flabel('Split ratio', '<button class="btn sm" data-a="openLists" data-v="ratios">Edit</button>') + chips('ratio', optListWith('ratios', st.ratio), st.ratio, null, 'big');
-      h += flabel('Health', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + chips('health', optListWith('health', st.health), st.health);
+      h += flabel('Health (tap multiple)', '<button class="btn sm" data-a="openLists" data-v="health">Edit</button>') + healthChipsHtml(st.healths);
       h += '<label class="f">Next check</label>' + chips('next', ['auto', 1, 2, 3, 4], st.next, function (v) { return v === 'auto' ? 'Auto' : '+' + v + 'd'; });
       h += flabel('Note', micBtn('note')) + '<textarea class="in" data-bind="note" placeholder="Optional">' + esc(st.note) + '</textarea>';
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="saveBatchLog">Log ' + n + ' flask' + (n === 1 ? '' : 's') + '</button></div>';
       return h;
-    }, { selected: pre, date: today, time: B.localTimeOfTs(now), confluence: null, actions: ['Checked'], ratio: null, health: 'Healthy', next: 'auto', note: '' });
+    }, { selected: pre, date: today, time: B.localTimeOfTs(now), confluence: null, actions: ['Checked'], ratio: null, healths: ['Healthy'], next: 'auto', note: '' });
   }
   function pasteFlaskSheet(fid) {
     var src = B.byId(S.data, 'flasks', fid); if (!src) return;
@@ -1943,16 +2079,42 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   }
 
   // ---------- sheets: experiments ----------
+  function protocolHasSop(p) {
+    if (!p) return false;
+    return !!((p.overview && p.overview.trim()) || (p.steps || []).some(function (s) { return s.detail && s.detail.trim(); }));
+  }
+  function stepSopDetail(p, stepName) {
+    if (!p || !stepName) return '';
+    var n = stepName.trim().toLowerCase();
+    var m = (p.steps || []).find(function (s) { return (s.name || '').trim().toLowerCase() === n; });
+    return (m && m.detail) ? m.detail : '';
+  }
+  function protocolSopSheet(pid) {
+    var p = B.byId(S.data, 'protocols', pid); if (!p) return;
+    openSheet(function () {
+      var h = '<h3><span class="bar" style="display:inline-block;width:10px;height:18px;background:' + p.color + ';border-radius:3px;margin-right:6px"></span>' + esc(p.name) + ' · SOP</h3>';
+      if (p.overview && p.overview.trim()) {
+        h += '<label class="f">Protocol overview / reagents / tips</label><div class="card" style="white-space:pre-wrap;font-size:14px">' + esc(p.overview) + '</div>';
+      }
+      h += '<label class="f">Step-by-step instructions</label><div class="card">' + (p.steps || []).map(function (s) {
+        return '<div class="row" style="align-items:flex-start"><span class="pill" style="margin-top:2px">D' + s.day + '</span><div class="main"><div class="t">' + esc(s.name) + '</div>' +
+          (s.detail && s.detail.trim() ? '<div class="m" style="white-space:pre-wrap;color:var(--ink);margin-top:4px">' + esc(s.detail) + '</div>' : '<div class="m">No extra notes for this step.</div>') + '</div></div>';
+      }).join('') + '</div>';
+      h += '<div class="foot"><button class="btn" data-a="closeOrBack">Back</button><button class="btn primary" data-a="editProtocol" data-p="' + p.id + '">Edit SOP</button></div>';
+      return h;
+    }, {}, { push: true });
+  }
   function newExpSheet(preset) {
     var tm = B.addDays(B.todayISO(), 1);
     var nextMon = B.todayISO(); do { nextMon = B.addDays(nextMon, 1); } while (B.dow(nextMon) !== 1);
+    var initLines = (preset && Array.isArray(preset.cellLines)) ? preset.cellLines.slice() : (preset && preset.cellLine ? [preset.cellLine] : []);
     openSheet(function (st) {
       var p = B.byId(S.data, 'protocols', st.protocolId);
       var h = '<h3>Plan an experiment</h3><label class="f">Experiment</label>' +
         '<div class="chips">' + S.data.protocols.map(function (pr) {
           return '<button class="chip' + (st.protocolId === pr.id ? ' on' : '') + '" data-a="pick" data-k="protocolId" data-v="' + pr.id + '" style="' + (st.protocolId === pr.id ? '' : 'border-left:5px solid ' + pr.color) + '">' + esc(pr.name) + '</button>';
         }).join('') + '</div>';
-      h += '<label class="f">Cell line</label>' + chips('cellLine', S.data.cellLines.map(function (c) { return c.name; }), st.cellLine);
+      h += flabel('Cell line(s) (tap multiple)', '<button class="btn sm" data-a="linesSheet">Edit lines</button>') + expLineChipsHtml(st.cellLines);
       h += '<label class="f">Start date</label><div class="chips">' + [['Today', B.todayISO()], ['Tomorrow', tm], ['Next Mon', nextMon]].map(function (x) {
         return '<button class="chip' + (st.start === x[1] ? ' on' : '') + '" data-a="pick" data-k="start" data-v="' + x[1] + '">' + x[0] + '</button>';
       }).join('') + '<input type="date" class="in" style="width:auto;flex:1" data-bind="start" data-refresh="1" value="' + st.start + '"></div>';
@@ -1960,7 +2122,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         var inc = includedProtocol(p, st.excluded);
         var steps = B.buildSteps(inc, st.start), chk = B.checkPlan(S.data, steps);
         var nWe = chk.filter(function (c) { return c.weekend; }).length, nBusy = chk.filter(function (c) { return c.busy && !c.weekend; }).length;
-        h += flabel('Timeline (' + inc.steps.length + '/' + p.steps.length + ' steps)', '<div class="btns"><button class="btn sm" data-a="planStepsAll" data-v="all">All</button><button class="btn sm" data-a="planStepsAll" data-v="none">None</button></div>');
+        var sopBtn = protocolHasSop(p) ? '<button class="btn sm" data-a="viewSop" data-p="' + p.id + '">📖 SOP</button>' : '';
+        h += flabel('Timeline (' + inc.steps.length + '/' + p.steps.length + ' steps)', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="planStepsAll" data-v="all">All</button><button class="btn sm" data-a="planStepsAll" data-v="none">None</button></div>');
         h += '<div class="tl">' + p.steps.map(function (ps, i) {
           var isEx = !!(st.excluded && st.excluded[i]);
           if (isEx) {
@@ -1975,41 +2138,68 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         else if (nWe || nBusy) h += '<div class="tip">' + (nWe ? nWe + ' step' + (nWe > 1 ? 's land' : ' lands') + ' on a weekend. ' : '') + (nBusy ? nBusy + ' busy day' + (nBusy > 1 ? 's' : '') + '. ' : '') + '<button class="btn sm" data-a="fixWeekend" style="margin-left:4px">Find a clean start</button></div>';
         else h += '<div class="note" style="color:var(--green);font-weight:600">No weekend work, no clashes.</div>';
       }
-      h += '<label class="f">Title / question (optional)</label><input class="in" data-bind="title" value="' + esc(st.title) + '" placeholder="e.g. ATF4 after eIF2B knockdown">';
-      h += '<div class="grid2"><div><label class="f">Target / antibody</label><input class="in" data-bind="target" value="' + esc(st.target) + '" placeholder="ATF4, p-eIF2α"></div><div><label class="f">Treatment</label><input class="in" data-bind="treatment" value="' + esc(st.treatment) + '" placeholder="drug, dose, time"></div></div>';
+      h += '<label class="f">Title / question (optional)</label><input class="in" data-bind="title" value="' + esc(st.title) + '" placeholder="e.g. S/S and A/A ISRACT-1 timepoint WB">';
+      h += expConditionsHtml(st);
       h += '<div class="foot"><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="createExp"' + (p ? '' : ' disabled style="opacity:.5"') + '>Add to plan</button></div>';
       return h;
-    }, Object.assign({ protocolId: null, cellLine: null, start: tm, title: '', target: '', treatment: '', excluded: {} }, preset || {}));
+    }, Object.assign({ protocolId: null, cellLines: initLines, start: tm, title: '', seeding: { cells: '', vessel: '', volume: '', replicates: '' }, drugs: [], targets: [], controls: '', proteinLoad: '', excluded: {} }, preset || {}, { cellLines: initLines }));
   }
   function createExp() {
     var st = SS.st, p = B.byId(S.data, 'protocols', st.protocolId); if (!p) return;
     var inc = includedProtocol(p, st.excluded);
     if (!inc.steps.length) { toast('Include at least one step'); return; }
-    var e = { id: B.uid('ex'), type: p.name, protocolId: p.id, color: p.color, title: st.title, cellLine: st.cellLine, target: st.target, treatment: st.treatment, status: 'Planned', result: null, notes: '', steps: B.buildSteps(inc, st.start), createdAt: new Date().toISOString() };
+    var cls = (st.cellLines || []).slice();
+    var drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
+    var e = {
+      id: B.uid('ex'), type: p.name, protocolId: p.id, color: p.color, title: (st.title || '').trim(),
+      cellLines: cls, cellLine: cls.join(', '),
+      seeding: seeding, drugs: drugs, targets: targets,
+      target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs),
+      controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(),
+      status: 'Planned', result: null, notes: '', steps: B.buildSteps(inc, st.start), createdAt: new Date().toISOString()
+    };
     B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast(p.name + ' planned (' + inc.steps.length + ' step' + (inc.steps.length === 1 ? '' : 's') + ')');
   }
   function expSheet(eid) {
     var e = B.byId(S.data, 'experiments', eid); if (!e) return;
+    var initDrugs = Array.isArray(e.drugs) && e.drugs.length ? JSON.parse(JSON.stringify(e.drugs)) : (e.treatment ? [{ name: e.treatment, conc: '', duration: '', dmso: '' }] : []);
+    var initTargets = Array.isArray(e.targets) && e.targets.length ? JSON.parse(JSON.stringify(e.targets)) : (e.target ? [{ target: e.target, antibody: '', dilution: '', species: '' }] : []);
+    var initSeed = Object.assign({ cells: '', vessel: '', volume: '', replicates: '' }, e.seeding || {});
     openSheet(function (st) {
       e = B.byId(S.data, 'experiments', eid);
+      var p = B.byId(S.data, 'protocols', e.protocolId);
       var chk = B.checkPlan(S.data, e.steps, e.id);
-      var h = '<h3><span class="bar" style="display:inline-block;width:10px;height:18px;background:' + expColor(e) + ';border-radius:3px;margin-right:6px"></span>' + esc(e.type) + (e.cellLine ? ' · ' + esc(e.cellLine) : '') + '</h3>';
-      h += '<label class="f">Steps (arrows move this step and all after it)</label><div class="card">' + chk.map(function (c) {
+      var clTxt = (st.cellLines || []).join(', ');
+      var h = '<h3><span class="bar" style="display:inline-block;width:10px;height:18px;background:' + expColor(e) + ';border-radius:3px;margin-right:6px"></span>' + esc(e.type) + (clTxt ? ' · ' + esc(clTxt) : '') + '</h3>';
+      h += '<button class="optbar" style="margin-top:6px" data-a="pick" data-k="showProto" data-v="' + (!st.showProto) + '"><span>Protocol: <b>' + esc(e.type) + '</b></span><span>' + (st.showProto ? 'Hide ▴' : 'Change protocol ▾') + '</span></button>';
+      if (st.showProto) {
+        h += '<div class="chips" style="margin-top:6px">' + S.data.protocols.map(function (pr) {
+          return '<button class="chip sm' + (e.protocolId === pr.id ? ' on' : '') + '" data-a="changeExpProtocol" data-e="' + e.id + '" data-p="' + pr.id + '" style="' + (e.protocolId === pr.id ? '' : 'border-left:4px solid ' + pr.color) + '">' + esc(pr.name) + '</button>';
+        }).join('') + '</div>';
+      }
+      var sopBtn = p ? (protocolHasSop(p) ? '<button class="btn sm" data-a="viewSop" data-p="' + p.id + '">📖 SOP</button>' : '<button class="btn sm" data-a="editProtocol" data-p="' + p.id + '">+ Add SOP</button>') : '';
+      h += flabel('Steps (arrows shift this &amp; later)', '<div class="btns">' + sopBtn + '<button class="btn sm" data-a="addExpStep" data-e="' + e.id + '">+ Step</button></div>') + '<div class="card">' + chk.map(function (c) {
         var s = c.step;
-        return '<div class="row"><button class="check' + (s.done ? ' on' : '') + '" data-a="toggleStep" data-e="' + e.id + '" data-s="' + s.id + '"></button><div class="main"><div class="t">' + esc(s.name) + '</div><div class="m">' + B.fmtDate(s.date, { rel: true }) +
-          (c.weekend && !s.done ? ' <span class="pill red">weekend</span>' : '') + (c.busy && !s.done ? ' <span class="pill orange">busy</span>' : '') + '</div></div>' +
-          (s.done ? '' : '<button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="-1">‹</button><button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="1">›</button>') + '</div>';
+        var det = stepSopDetail(p, s.name);
+        var expd = !!(st.openSop && st.openSop[s.id]);
+        return '<div class="row" style="align-items:flex-start"><button class="check' + (s.done ? ' on' : '') + '" data-a="toggleStep" data-e="' + e.id + '" data-s="' + s.id + '"></button><div class="main"><div class="t">' + esc(s.name) + '</div><div class="m">' + B.fmtDate(s.date, { rel: true }) +
+          (c.weekend && !s.done ? ' <span class="pill red">weekend</span>' : '') + (c.busy && !s.done ? ' <span class="pill orange">busy</span>' : '') + '</div>' +
+          (det && expd ? '<div class="note" style="white-space:pre-wrap;color:var(--ink);background:var(--chip);padding:8px 10px;border-radius:8px;margin-top:6px">' + esc(det) + '</div>' : '') + '</div><div class="btns">' +
+          (det ? '<button class="btn sm" data-a="toggleStepSop" data-s="' + s.id + '">' + (expd ? 'Hide' : 'SOP') + '</button>' : '') +
+          (s.done ? '' : '<button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="-1">‹</button><button class="btn sm" data-a="shift" data-e="' + e.id + '" data-s="' + s.id + '" data-v="1">›</button>') +
+          '<button class="btn sm danger" data-a="delExpStep" data-e="' + e.id + '" data-s="' + s.id + '" aria-label="Delete step">✕</button></div></div>';
       }).join('') + '</div>';
       h += '<label class="f">Status</label>' + chips('status', B.EXP_STATUS, st.status);
       h += '<label class="f">Result</label>' + chips('result', B.RESULTS, st.result);
       h += '<label class="f">Title / question</label><input class="in" data-bind="title" value="' + esc(st.title) + '">';
-      h += '<div class="grid2"><div><label class="f">Target / antibody</label><input class="in" data-bind="target" value="' + esc(st.target) + '"></div><div><label class="f">Treatment</label><input class="in" data-bind="treatment" value="' + esc(st.treatment) + '"></div></div>';
+      h += flabel('Cell line(s) (tap multiple)', '<button class="btn sm" data-a="linesSheet">Edit lines</button>') + expLineChipsHtml(st.cellLines);
+      h += expConditionsHtml(st);
       h += '<button class="btn block" data-a="calcForExp" data-e="' + e.id + '" style="margin-top:14px">🧮 Calculators for this run</button>';
       h += flabel('Notes, conditions, troubleshooting', micBtn('notes')) + '<textarea class="in" data-bind="notes" placeholder="Antibody dilution, lysis buffer, passage, what went wrong...">' + esc(st.notes) + '</textarea>';
       h += '<button class="btn danger block" data-a="delExp" data-e="' + e.id + '" style="margin-top:14px">Delete experiment</button>';
       h += '<div class="foot"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="saveExp" data-e="' + e.id + '">Save</button></div>';
       return h;
-    }, { status: e.status, result: e.result, title: e.title || '', target: e.target || '', treatment: e.treatment || '', notes: e.notes || '' });
+    }, { status: e.status, result: e.result, title: e.title || '', cellLines: B.expCellLines(e), seeding: initSeed, drugs: initDrugs, targets: initTargets, controls: e.controls || '', proteinLoad: e.proteinLoad || '', notes: e.notes || '', showProto: false, openSop: {} });
   }
 
   // ---------- sheets: tasks and notes ----------
@@ -2091,24 +2281,30 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
   // ---------- sheets: settings ----------
   function protocolsSheet() {
     openSheet(function () {
-      return '<h3>Protocol templates</h3><div class="note">Day = days after the start date. Set these to match your lab\'s SOPs once and every plan follows them.</div>' +
+      return '<h3>Protocol templates</h3><div class="note">Write your full lab SOPs here. Short step names appear on your Plan &amp; Today views; detailed instructions are referenced inside each experiment.</div>' +
         S.data.protocols.map(function (p) {
-          return '<button class="listbtn" data-a="editProtocol" data-p="' + p.id + '"><span class="bar" style="width:6px;height:28px;background:' + p.color + '"></span><span style="flex:1">' + esc(p.name) + '<div class="m">' + p.steps.map(function (s) { return 'D' + s.day + ' ' + s.name; }).join(' · ') + '</div></span>›</button>';
+          return '<button class="listbtn" data-a="editProtocol" data-p="' + p.id + '"><span class="bar" style="width:6px;height:28px;background:' + p.color + '"></span><span style="flex:1">' + esc(p.name) + (protocolHasSop(p) ? ' <span class="pill blue">SOP</span>' : '') + '<div class="m">' + p.steps.map(function (s) { return 'D' + s.day + ' ' + s.name; }).join(' · ') + '</div></span>›</button>';
         }).join('') + '<button class="btn block" data-a="editProtocol">+ New template</button>' +
         (S.data.settings.protocolsReviewed ? '' : '<button class="btn primary block" data-a="protocolsOk" style="margin-top:8px">These timings match my lab</button>');
     });
   }
-  function editProtocolSheet(pid) {
+  function editProtocolSheet(pid, push) {
     var p = pid ? B.byId(S.data, 'protocols', pid) : null;
     openSheet(function (st) {
-      return '<h3>' + (p ? 'Edit template' : 'New template') + '</h3><label class="f">Name</label><input class="in" data-bind="name" value="' + esc(st.name) + '">' +
-        '<label class="f">Color</label><input type="color" data-bind="color" value="' + esc(st.color) + '" style="width:60px;height:40px;border:0;background:none">' +
-        '<label class="f">Steps (day offset, name)</label>' + st.steps.map(function (s, i) {
-          return '<div class="inrow" style="margin-bottom:6px"><input class="in" type="number" min="0" style="width:72px" data-step="' + i + '" data-field="day" value="' + s.day + '"><input class="in" data-step="' + i + '" data-field="name" value="' + esc(s.name) + '"><button class="btn sm danger" data-a="rmStep" data-v="' + i + '">✕</button></div>';
-        }).join('') + '<button class="btn sm" data-a="addStep">+ Step</button>' +
+      return '<h3>' + (p ? 'Edit protocol SOP' : 'New protocol SOP') + '</h3>' +
+        '<div class="inrow"><div style="flex:1"><label class="f" style="margin-top:6px">Name</label><input class="in" data-bind="name" value="' + esc(st.name) + '" placeholder="e.g. Western blot"></div>' +
+        '<div><label class="f" style="margin-top:6px">Color</label><input type="color" data-bind="color" value="' + esc(st.color) + '" style="width:52px;height:44px;border:0;background:none;display:block"></div></div>' +
+        '<label class="f">Protocol overview / buffers / key tips (optional)</label>' +
+        '<textarea class="in" style="min-height:90px" data-bind="overview" placeholder="Full reagents, buffer recipes, transfer voltage, blocking buffer, critical tips...">' + esc(st.overview || '') + '</textarea>' +
+        flabel('Steps (short name shown on Plan + full SOP details)', '<button class="btn sm" data-a="addStep">+ Step</button>') +
+        st.steps.map(function (s, i) {
+          return '<div class="card" style="padding:10px;margin-bottom:8px">' +
+            '<div class="inrow"><span class="note" style="margin:0;font-weight:700">D</span><input class="in" type="number" min="0" style="width:64px;flex:none" data-step="' + i + '" data-field="day" value="' + s.day + '"><input class="in" data-step="' + i + '" data-field="name" value="' + esc(s.name) + '" placeholder="Short step title (shown on Plan)"><button class="btn sm danger" data-a="rmStep" data-v="' + i + '">✕</button></div>' +
+            '<textarea class="in" style="min-height:56px;margin-top:6px;font-size:14px" data-step="' + i + '" data-field="detail" placeholder="Detailed SOP instructions for this step (optional)...">' + esc(s.detail || '') + '</textarea></div>';
+        }).join('') +
         (p ? '<button class="btn danger block" data-a="delProtocol" data-p="' + p.id + '" style="margin-top:14px">Delete template</button>' : '') +
-        '<div class="foot"><button class="btn" data-a="protocolsSheet">Back</button><button class="btn primary" data-a="saveProtocol"' + (p ? ' data-p="' + p.id + '"' : '') + '>Save</button></div>';
-    }, p ? { name: p.name, color: p.color, steps: JSON.parse(JSON.stringify(p.steps)) } : { name: '', color: '#4f7cff', steps: [{ name: 'Seed cells', day: 0 }] });
+        '<div class="foot"><button class="btn" data-a="closeOrBack">Back</button><button class="btn primary" data-a="saveProtocol"' + (p ? ' data-p="' + p.id + '"' : '') + '>Save</button></div>';
+    }, p ? { name: p.name, color: p.color, overview: p.overview || '', steps: JSON.parse(JSON.stringify(p.steps)) } : { name: '', color: '#4f7cff', overview: '', steps: [{ name: 'Seed cells', day: 0, detail: '' }] }, { push: !!push });
   }
   function linesSheet(push) {
     openSheet(function () {
@@ -2284,8 +2480,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         rows.push([B.localDateOfTs(l.ts), new Date(l.ts).toTimeString().slice(0, 5), f.name, f.cellLine, f.vessel, (f.tags || []).join('; '), l.passage, B.confLabel(l.confluence), l.action, l.splitRatio, l.health, l.nextCheckDays, l.note]);
       });
     } else if (kind === 'experiments') {
-      rows = [['experiment_id', 'type', 'cell_line', 'title', 'target', 'treatment', 'status', 'result', 'step', 'step_date', 'step_done', 'notes']];
-      d.experiments.forEach(function (e) { e.steps.forEach(function (s) { rows.push([e.id, e.type, e.cellLine, e.title, e.target, e.treatment, e.status, e.result, s.name, s.date, s.done ? 'yes' : 'no', e.notes]); }); });
+      rows = [['experiment_id', 'type', 'cell_lines', 'title', 'seeding', 'targets', 'treatment', 'controls', 'lysis_loading', 'status', 'result', 'step', 'step_date', 'step_done', 'notes']];
+      d.experiments.forEach(function (e) { e.steps.forEach(function (s) { rows.push([e.id, e.type, B.expCellLines(e).join(', '), e.title, B.formatSeeding(e.seeding), B.formatTargetsSummary(e.targets) || e.target, B.formatDrugsSummary(e.drugs) || e.treatment, e.controls || '', e.proteinLoad || '', e.status, e.result, s.name, s.date, s.done ? 'yes' : 'no', e.notes]); }); });
     } else if (kind === 'tasks') {
       rows = [['date', 'task', 'category', 'priority', 'done', 'notes']];
       d.tasks.forEach(function (t) { rows.push([t.date, t.title, t.category, t.priority, t.done ? 'yes' : 'no', t.notes]); });
@@ -2450,6 +2646,79 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       }
       refreshSheet();
     },
+    toggleHealth: function (el) {
+      if (!SS) return;
+      var v = el.dataset.v, arr = (SS.st.healths = (SS.st.healths || ['Healthy']).slice());
+      if (v === 'Healthy') {
+        SS.st.healths = ['Healthy'];
+      } else {
+        var hi = arr.indexOf('Healthy'); if (hi >= 0) arr.splice(hi, 1);
+        var i = arr.indexOf(v);
+        if (i >= 0) arr.splice(i, 1); else arr.push(v);
+        if (!arr.length) arr.push('Healthy');
+        SS.st.healths = arr;
+      }
+      refreshSheet();
+    },
+    toggleExpLine: function (el) {
+      if (!SS) return;
+      var v = el.dataset.v, arr = (SS.st.cellLines = (SS.st.cellLines || []).slice()), i = arr.indexOf(v);
+      if (i >= 0) arr.splice(i, 1); else arr.push(v);
+      refreshSheet();
+    },
+    addDrug: function () {
+      if (!SS) return;
+      (SS.st.drugs = SS.st.drugs || []).push({ name: '', conc: '', duration: '', dmso: '' });
+      refreshSheet();
+    },
+    rmDrug: function (el) {
+      if (!SS || !SS.st.drugs) return;
+      SS.st.drugs.splice(+el.dataset.v, 1); refreshSheet();
+    },
+    addTarget: function () {
+      if (!SS) return;
+      (SS.st.targets = SS.st.targets || []).push({ target: '', antibody: '', dilution: '', species: '' });
+      refreshSheet();
+    },
+    rmTarget: function (el) {
+      if (!SS || !SS.st.targets) return;
+      SS.st.targets.splice(+el.dataset.v, 1); refreshSheet();
+    },
+    addExpStep: function (el) {
+      var e = B.byId(S.data, 'experiments', el.dataset.e); if (!e) return;
+      var name = prompt('Step name (e.g. Reprobe β-Actin):');
+      if (!name || !name.trim()) return;
+      var lastDate = e.steps.length ? e.steps[e.steps.length - 1].date : B.todayISO();
+      e.steps.push({ id: B.uid('st'), name: name.trim(), date: B.addDays(lastDate, 1), done: false });
+      e.status = B.autoStatus(e);
+      B.upsert(S.data, 'experiments', e); save(); refreshSheet(); render(); toast('Step added');
+    },
+    delExpStep: function (el) {
+      var e = B.byId(S.data, 'experiments', el.dataset.e); if (!e) return;
+      if (e.steps.length <= 1) { toast('Keep at least one step'); return; }
+      if (!confirm('Remove this step from the experiment?')) return;
+      e.steps = e.steps.filter(function (s) { return s.id !== el.dataset.s; });
+      e.status = B.autoStatus(e);
+      B.upsert(S.data, 'experiments', e); save(); refreshSheet(); render(); toast('Step removed');
+    },
+    changeExpProtocol: function (el) {
+      var e = B.byId(S.data, 'experiments', el.dataset.e), p = B.byId(S.data, 'protocols', el.dataset.p);
+      if (!e || !p || e.protocolId === p.id) return;
+      var startDate = (e.steps[0] && e.steps[0].date) || B.todayISO();
+      var replace = confirm('Switch to ' + p.name + ' and replace steps starting ' + B.fmtDate(startDate) + '?\n\nPress OK to replace steps, or Cancel to switch the experiment type while keeping your current steps.');
+      e.protocolId = p.id; e.type = p.name; e.color = p.color;
+      if (replace) { e.steps = B.buildSteps(p, startDate); e.status = B.autoStatus(e); if (SS) SS.st.status = e.status; }
+      B.upsert(S.data, 'experiments', e); save();
+      if (SS) { SS.st.showProto = false; SS.st.openSop = {}; refreshSheet(); }
+      render(); toast('Switched to ' + p.name);
+    },
+    viewSop: function (el) { protocolSopSheet(el.dataset.p); },
+    toggleStepSop: function (el) {
+      if (!SS) return;
+      var m = (SS.st.openSop = Object.assign({}, SS.st.openSop || {})), id = el.dataset.s;
+      if (m[id]) delete m[id]; else m[id] = 1;
+      refreshSheet();
+    },
     mic: function (el) { startMic(el, el.dataset.k); },
     quickMenu: function () {
       openSheet(function () {
@@ -2471,6 +2740,7 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var st = SS.st, l = B.byId(S.data, 'logs', el.dataset.l);
       if (!l) return;
       var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+      var healths = (st.healths && st.healths.length) ? st.healths.slice() : ['Healthy'];
       var hasSplit = acts.indexOf('Split') >= 0;
       if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
       if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
@@ -2481,7 +2751,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
         actions: acts,
         splitRatio: hasSplit ? st.ratio : null,
         passage: st.passage,
-        health: st.health,
+        health: healths.join(' + '),
+        healths: healths,
         nextCheckDays: st.next === 'auto' ? null : +st.next,
         note: st.note || ''
       });
@@ -2577,16 +2848,17 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
       var st = SS.st;
       if (!st.selected.length) { toast('Pick at least one flask'); return; }
       var acts = (st.actions && st.actions.length) ? st.actions.slice() : ['Checked'];
+      var healths = (st.healths && st.healths.length) ? st.healths.slice() : ['Healthy'];
       var hasSplit = acts.indexOf('Split') >= 0;
       if (!st.confluence && (acts.indexOf('Checked') >= 0 || hasSplit)) { toast('Pick a confluence'); return; }
       if (hasSplit && !st.ratio) { toast('Pick a split ratio'); return; }
       var ts = B.tsFromDateTime(st.date, st.time);
-      var actLabel = acts.join(' + ');
+      var actLabel = acts.join(' + '), healthLabel = healths.join(' + ');
       var count = 0;
       st.selected.forEach(function (fid) {
         var f = B.byId(S.data, 'flasks', fid); if (!f) return;
         var entryPassage = hasSplit ? B.applyBackdatedSplit(S.data, fid, ts, f.passage) : f.passage;
-        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: st.health, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
+        B.upsert(S.data, 'logs', { id: B.uid('lg'), flaskId: fid, ts: ts, confluence: st.confluence, action: actLabel, actions: acts, splitRatio: hasSplit ? st.ratio : null, health: healthLabel, healths: healths, note: st.note || '', nextCheckDays: st.next === 'auto' ? null : +st.next, passage: entryPassage });
         var nf = Object.assign({}, f);
         if (hasSplit) nf.passage = (+f.passage || 0) + 1;
         if (acts.indexOf('Frozen down') >= 0) nf.status = 'frozen';
@@ -2644,7 +2916,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     },
     saveExp: function (el) {
       var e = B.byId(S.data, 'experiments', el.dataset.e), st = SS.st;
-      Object.assign(e, { status: st.status, result: st.result, title: st.title, target: st.target, treatment: st.treatment, notes: st.notes });
+      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
+      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seeding: seeding, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
       B.upsert(S.data, 'experiments', e); save(); closeSheet(); render(); toast('Saved');
     },
     delExp: function (el) { if (!confirm('Delete this experiment?')) return; B.remove(S.data, 'experiments', el.dataset.e); save(); closeSheet(); render(); },
@@ -2664,18 +2937,22 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     saveNote: function () { var t = (SS.st.text || '').trim(); if (!t) { toast('Empty note'); return; } B.upsert(S.data, 'notes', { id: B.uid('nt'), ts: new Date().toISOString(), text: t }); save(); closeSheet(); render(); toast('Note saved'); },
     delNote: function (el) { B.remove(S.data, 'notes', el.dataset.n); save(); refreshSheet(); },
     protocolsSheet: protocolsSheet,
-    editProtocol: function (el) { editProtocolSheet(el.dataset.p); },
-    addStep: function () { var last = SS.st.steps[SS.st.steps.length - 1]; SS.st.steps.push({ name: '', day: last ? last.day + 1 : 0 }); refreshSheet(); },
+    editProtocol: function (el) { editProtocolSheet(el.dataset.p, !!SS); },
+    addStep: function () { var last = SS.st.steps[SS.st.steps.length - 1]; SS.st.steps.push({ name: '', day: last ? last.day + 1 : 0, detail: '' }); refreshSheet(); },
     rmStep: function (el) { SS.st.steps.splice(+el.dataset.v, 1); refreshSheet(); },
     saveProtocol: function (el) {
       var st = SS.st; if (!st.name.trim()) { toast('Name it'); return; }
-      var steps = st.steps.filter(function (s) { return s.name.trim(); }).map(function (s) { return { name: s.name.trim(), day: Math.max(0, parseInt(s.day, 10) || 0) }; }).sort(function (a, b) { return a.day - b.day; });
+      var steps = st.steps.filter(function (s) { return s.name.trim(); }).map(function (s) {
+        var o = { name: s.name.trim(), day: Math.max(0, parseInt(s.day, 10) || 0) };
+        if (s.detail && s.detail.trim()) o.detail = s.detail.trim();
+        return o;
+      }).sort(function (a, b) { return a.day - b.day; });
       if (!steps.length) { toast('Add at least one step'); return; }
       var p = el.dataset.p ? B.byId(S.data, 'protocols', el.dataset.p) : { id: B.uid('pr') };
-      Object.assign(p, { name: st.name.trim(), color: st.color, steps: steps });
-      B.upsert(S.data, 'protocols', p); markSetting('protocolsReviewed'); save(); protocolsSheet(); toast('Template saved');
+      Object.assign(p, { name: st.name.trim(), color: st.color, overview: (st.overview || '').trim(), steps: steps });
+      B.upsert(S.data, 'protocols', p); markSetting('protocolsReviewed'); save(); popOrCloseSheet(); render(); toast('Template saved');
     },
-    delProtocol: function (el) { if (!confirm('Delete this template? Planned experiments stay.')) return; B.remove(S.data, 'protocols', el.dataset.p); save(); protocolsSheet(); },
+    delProtocol: function (el) { if (!confirm('Delete this template? Planned experiments stay.')) return; B.remove(S.data, 'protocols', el.dataset.p); save(); popOrCloseSheet(); render(); },
     linesSheet: function () { linesSheet(!!SS); },
     editLine: function (el) { editLineSheet(el.dataset.c); },
     protocolsOk: function () { markSetting('protocolsReviewed'); save(); closeSheet(); render(); toast('Marked as checked'); },
@@ -2763,7 +3040,8 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     calcSheet: function () { calcSheet(null); },
     calcForExp: function (el) {
       var e = B.byId(S.data, 'experiments', el.dataset.e), st = SS.st;
-      Object.assign(e, { status: st.status, result: st.result, title: st.title, target: st.target, treatment: st.treatment, notes: st.notes });
+      var cls = (st.cellLines || []).slice(), drugs = cleanDrugs(st.drugs), targets = cleanTargets(st.targets), seeding = cleanSeeding(st.seeding);
+      Object.assign(e, { status: st.status, result: st.result, title: (st.title || '').trim(), cellLines: cls, cellLine: cls.join(', '), seeding: seeding, drugs: drugs, targets: targets, target: B.formatTargetsSummary(targets), treatment: B.formatDrugsSummary(drugs), controls: (st.controls || '').trim(), proteinLoad: (st.proteinLoad || '').trim(), notes: st.notes });
       B.upsert(S.data, 'experiments', e); save(); calcSheet(e.id);
     },
     calcBack: function () { var id = calcCtx && calcCtx.expId; calcCtx = null; if (id) expSheet(id); else closeSheet(); },
@@ -2834,6 +3112,9 @@ window.BM_CALC_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"
     if (el.dataset.refreshInput && SS) { var pc = document.getElementById('pasteCount'); if (pc) { var cs = B.parsePaperCards(el.value); pc.textContent = cs.length ? 'Found ' + cs.length + ' card' + (cs.length > 1 ? 's' : '') + ': ' + cs.map(function (c) { return (c.citation || c.claim || '').slice(0, 60) + (B.matchPaper(S.data, c) ? ' (updates existing)' : ''); }).join('; ') : 'No card found yet.'; } }
     if (el.dataset.step != null && SS) SS.st.steps[+el.dataset.step][el.dataset.field] = el.value;
     if (el.dataset.sched != null && SS && SS.st.schedules) SS.st.schedules[+el.dataset.sched][el.dataset.sfield] = el.value;
+    if (el.dataset.seed != null && SS) { SS.st.seeding = SS.st.seeding || {}; SS.st.seeding[el.dataset.seed] = el.value; }
+    if (el.dataset.drug != null && SS && SS.st.drugs) SS.st.drugs[+el.dataset.drug][el.dataset.dfield] = el.value;
+    if (el.dataset.target != null && SS && SS.st.targets) SS.st.targets[+el.dataset.target][el.dataset.tfield] = el.value;
     if (el.dataset.ui) { S.ui[el.dataset.ui] = el.value; clearTimeout(A._t); A._t = setTimeout(function () { var pos = el.selectionStart; render(); var n = document.querySelector('[data-ui="' + el.dataset.ui + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }, 250); }
   });
   document.addEventListener('change', function (ev) {
